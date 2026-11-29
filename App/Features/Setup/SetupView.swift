@@ -36,7 +36,7 @@ struct SetupView: View {
                 Section {
                     Toggle("Banka hesabım var", isOn: $hasBank.animation())
                     if hasBank {
-                        TextField("Hesap adı", text: $bankName)
+                        textField("Hesap adı", text: $bankName)
                         amountField("Şu anki bakiye", text: $bankBalance, prompt: "0")
                     }
                 } header: {
@@ -48,7 +48,7 @@ struct SetupView: View {
                 Section {
                     Toggle("Kredi kartım var", isOn: $hasCard.animation())
                     if hasCard {
-                        TextField("Kart adı", text: $cardName)
+                        textField("Kart adı", text: $cardName)
                         Picker("Ekstre kesim günü", selection: $statementDay) {
                             Text("Belirtilmedi").tag(Int?.none)
                             ForEach(1...31, id: \.self) { Text(verbatim: "\($0)").tag(Int?.some($0)) }
@@ -106,12 +106,24 @@ struct SetupView: View {
         }
     }
 
+    /// Etiket solda, değer sağda: alan doluyken de ne olduğu görünür (form'da TextField başlığı
+    /// yalnız yer tutucu olarak çıkar ve yazınca kaybolur).
+    private func textField(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
+        LabeledContent(title) {
+            TextField(title, text: text)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
     private func amountField(_ title: LocalizedStringKey, text: Binding<String>, prompt: String) -> some View {
-        TextField(title, text: text, prompt: Text(verbatim: prompt))
-            .monospacedDigit()
-            #if os(iOS)
-            .keyboardType(.decimalPad)
-            #endif
+        LabeledContent(title) {
+            TextField(title, text: text, prompt: Text(verbatim: prompt))
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                #if os(iOS)
+                .keyboardType(.decimalPad)
+                #endif
+        }
     }
 
     private func save() {

@@ -186,18 +186,20 @@ final class ScreenshotTests: XCTestCase {
 
         tapTab("Özet")
         // Ödemeler (specs/06 §10, specs/10 §5): kartlar, krediler, alacak/borç, abonelikler, kira, takvim.
-        let payments = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Ödemeler")).firstMatch
+        // Ödemeler'in altındaki ekranlarda `containing` (tüm alt öğeleri tarayan) sorgu ağaç büyükken
+        // "Timed out while evaluating UI query" ile düşüyordu; satır etiketine doğrudan `matching`.
+        let payments = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ödemeler")).firstMatch
         if reveal(payments) {
             payments.tap()
             Thread.sleep(forTimeInterval: 1)
             try shot("20-odemeler")
-            let card = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Kredi kartı")).firstMatch
+            let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Kredi kartı")).firstMatch
             if reveal(card) {
                 card.tap()
                 Thread.sleep(forTimeInterval: 1)
                 try shot("13-kart")
                 // Asgari ödersen (specs/11)
-                let interest = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Asgari ödersen")).firstMatch
+                let interest = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Asgari ödersen")).firstMatch
                 if reveal(interest) {
                     interest.tap()
                     Thread.sleep(forTimeInterval: 1)
@@ -207,12 +209,12 @@ final class ScreenshotTests: XCTestCase {
                 app.navigationBars.buttons.firstMatch.tap()
             }
             // Alacak ve borçlar (specs/10 §4)
-            let debts = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Alacak ve borçlar")).firstMatch
+            let debts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Alacak ve borçlar")).firstMatch
             if reveal(debts) {
                 debts.tap()
                 Thread.sleep(forTimeInterval: 1)
                 try shot("23-alacak-borc")
-                let ayse = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Ayşe")).firstMatch
+                let ayse = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ayşe")).firstMatch
                 if ayse.waitForExistence(timeout: 2) {
                     ayse.tap()
                     Thread.sleep(forTimeInterval: 1)
@@ -222,12 +224,12 @@ final class ScreenshotTests: XCTestCase {
                 app.navigationBars.buttons.firstMatch.tap()
             }
             // Krediler (specs/13)
-            let loans = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Krediler")).firstMatch
+            let loans = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Krediler")).firstMatch
             if reveal(loans) {
                 loans.tap()
                 Thread.sleep(forTimeInterval: 1)
                 try shot("27-krediler")
-                let loan = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "İhtiyaç kredisi")).firstMatch
+                let loan = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "İhtiyaç kredisi")).firstMatch
                 if loan.waitForExistence(timeout: 2) {
                     loan.tap()
                     Thread.sleep(forTimeInterval: 1)
@@ -237,7 +239,7 @@ final class ScreenshotTests: XCTestCase {
                 app.navigationBars.buttons.firstMatch.tap()
             }
             // Abonelikler (specs/10 §2)
-            let subscriptions = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Abonelikler")).firstMatch
+            let subscriptions = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Abonelikler")).firstMatch
             if reveal(subscriptions) {
                 subscriptions.tap()
                 Thread.sleep(forTimeInterval: 1)
@@ -245,10 +247,10 @@ final class ScreenshotTests: XCTestCase {
                 app.navigationBars.buttons.firstMatch.tap()
             }
             // Kira artışı (specs/12)
-            let rent = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Kira artışı")).firstMatch
+            let rent = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Kira artışı")).firstMatch
             if reveal(rent) {
                 rent.tap()
-                let contract = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Ev kirası")).firstMatch
+                let contract = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ev kirası")).firstMatch
                 if contract.waitForExistence(timeout: 3) {
                     contract.tap()
                     Thread.sleep(forTimeInterval: 1)
