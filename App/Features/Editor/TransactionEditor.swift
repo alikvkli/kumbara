@@ -55,6 +55,12 @@ struct TransactionEditor: View {
     @State private var suggestions: [QuickAddSuggester.Suggestion] = []
     @AppStorage(SettingsKey.quickSuggestions) private var showsSuggestions = true
 
+    /// Yarım sayfada klavye açıkken kategori bölümü klavyenin altında kalır; çipler klavyenin
+    /// hemen üstünde de durur ki tutar → kategori → Kaydet akışı klavye kapanmadan bitsin (REQ-L4).
+    private var showsKeyboardCategories: Bool {
+        kind != .transfer && (focus == .amount || focus == .merchant)
+    }
+
     /// Kartla yapılan yeni giderde taksit seçilebilir (REQ-L9).
     private var offersInstallments: Bool { editing == nil && kind == .expense && account?.kind == .card }
 
@@ -144,7 +150,24 @@ struct TransactionEditor: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
+            #if os(iOS)
+            .toolbarTitleMenu { kindPicker }
+            #endif
             .toolbar {
+                #if os(iOS)
+                if showsKeyboardCategories {
+                    ToolbarItem(placement: .keyboard) {
+                        CategoryChips(categories: chipCategories, selection: category) { picked in
+                            category = picked == category ? nil : picked
+                            categoryIsSuggested = false
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(Text("Kategori"))
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
+                #endif
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Vazgeç", role: .cancel) { dismiss() }
                 }
@@ -203,16 +226,17 @@ struct TransactionEditor: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Text(verbatim: suggestion.merchant)
+                                    .foregroundStyle(.primary)
                                 Text(verbatim: Money(suggestion.amount, .TRY).formatted(locale: locale))
                                     .foregroundStyle(.secondary)
                                     .monospacedDigit()
                             }
                             .font(.subheadline)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(.quaternary, in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        // Kategori çipleriyle aynı sistem biçimi; elle arka plan çizilmez (specs/06 §2, §9).
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .tint(.secondary)
                         .contextMenu {
                             Button("Bunu önerme", systemImage: "hand.raised") {
                                 try? InsightStore(context: context).dismissSuggestion(suggestion.merchantKey)
@@ -232,13 +256,11 @@ struct TransactionEditor: View {
 
     private var amountSection: some View {
         Section {
-            Picker("Tür", selection: $kind) {
-                ForEach(TransactionKind.allCases, id: \.self) { kind in
-                    Text(kind.label).tag(kind)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            #if os(macOS)
+            kindPicker
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            #endif
 
             HStack(alignment: .firstTextBaseline) {
                 TextField("Tutar", text: $amountText, prompt: Text(verbatim: "0"))
@@ -253,6 +275,16 @@ struct TransactionEditor: View {
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// Tür seçimi. iOS'ta başlık menüsünde durur: kayıtların çoğu gider olduğundan formun en üstünde
+    /// yer kaplamaz, tutar alanı yarım sayfada ilk satır olur. macOS'ta formda segment olarak kalır.
+    private var kindPicker: some View {
+        Picker("Tür", selection: $kind) {
+            ForEach(TransactionKind.allCases, id: \.self) { kind in
+                Text(kind.label).tag(kind)
             }
         }
     }

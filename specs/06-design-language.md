@@ -125,6 +125,15 @@ TabView {
 - Sayfa: `.presentationDetents([.medium, .large])`; `.medium`'da tutar + kategori
   + kaydet sığar. iOS 26+ yarı yükseklik sayfa sistem camıyla gelir; arka plan
   rengi verilmez.
+- Formun ilk satırı tutardır. Tür (Gider/Gelir/Transfer) iOS'ta başlık menüsündedir
+  (`toolbarTitleMenu`, "Yeni gider ⌄"); kayıtların çoğu gider olduğundan segment
+  formda yer kaplamaz. macOS'ta formda segment olarak kalır.
+- Klavye açıkken (tutar ya da satıcı odaklı) kategori çipleri klavyenin üstünde
+  durur (`ToolbarItem(placement: .keyboard)`, ortak arka plan gizli): yarım sayfada
+  kategori bölümü klavyenin altında kaldığı için. Akış: + → tutar yaz → çip → Kaydet,
+  klavye hiç kapanmadan.
+- Öneri ve kategori çipleri aynı sistem biçimi: `.bordered` + `.capsule`; elle
+  arka plan çizilmez.
 - Kilit ekranı / Denetim Merkezi / Eylem Butonu: `ControlWidget` ile
   "Harcama ekle" ve "Fiş tara" kontrolleri (App Intent tabanlı, REQ-C7).
 
