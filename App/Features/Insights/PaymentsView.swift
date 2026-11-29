@@ -329,6 +329,7 @@ struct UpcomingRow: View {
 
 /// Özet › "Önümüzdeki 7 gün": en yakın üç kalem ve Ödemeler bağlantısı.
 struct UpcomingPaymentsSection: View {
+    @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
@@ -345,7 +346,11 @@ struct UpcomingPaymentsSection: View {
             ForEach(week.items.prefix(3)) { item in
                 UpcomingRow(item: item)
             }
-            NavigationLink { PaymentsView() } label: {
+            // NavigationLink değil: Ödemeler Özet'te tek yoldan, router'a bağlı navigationDestination ile açılır
+            // (widget de aynı yolu kullanır). İkisi birlikteyken bağlama `false` dururken sayfa bağlantıyla
+            // açılıyor; Ödemeler'den bir sayfaya daha geçilince gezinti sürekli yeniden hesaplanıp uygulama
+            // kilitleniyordu (kart ayrıntısı açılmıyordu).
+            Button { router.isPresentingPayments = true } label: {
                 HStack {
                     Label("Ödemeler", systemImage: "calendar")
                     Spacer()
@@ -353,8 +358,13 @@ struct UpcomingPaymentsSection: View {
                         Text("\(week.items.count - 3) kalem daha")
                             .foregroundStyle(.secondary)
                     }
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
                 }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
         } header: {
             Text("Önümüzdeki 7 gün")
         } footer: {
