@@ -39,7 +39,7 @@ public enum DemoData {
         Item(monthOffset: -1, day: 9, kind: .expense, amount: "2600", account: "card", category: "transport.fuel", merchant: "Opet"),
         Item(monthOffset: -1, day: 15, kind: .expense, amount: "1940", account: "card", category: "dining.restaurant", merchant: "Köfteci Yusuf"),
         Item(monthOffset: -1, day: 21, kind: .expense, amount: "2875.40", account: "card", category: "market.food", merchant: "CarrefourSA"),
-        Item(monthOffset: -1, day: 1, kind: .expense, amount: "900", account: "card", category: "personal", merchant: "MacFit"),
+        Item(monthOffset: -1, day: 1, kind: .expense, amount: "900", account: "card", category: "subscriptions", merchant: "MacFit"),
         // Bu ay
         Item(monthOffset: 0, day: 1, kind: .income, amount: "62000", account: "bank", category: "salary", merchant: nil),
         Item(monthOffset: 0, day: 1, kind: .expense, amount: "22500", account: "bank", category: "housing.rent", merchant: nil, note: "Kasım kirası"),

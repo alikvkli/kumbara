@@ -114,13 +114,22 @@ extension PriceKind {
         case .mid: "Orta fiyat"
         }
     }
+
+    /// Ayarlar › "Birikimin değeri" seçenekleri: neyle hesaplandığını söyler.
+    var valueLabel: LocalizedStringKey {
+        switch self {
+        case .bid: "Bozdurma fiyatıyla"
+        case .ask: "Satın alma fiyatıyla"
+        case .mid: "Orta fiyatla"
+        }
+    }
 }
 
 extension CostMethod {
     var label: LocalizedStringKey {
         switch self {
-        case .averageCost: "Ağırlıklı ortalama"
-        case .fifo: "İlk giren ilk çıkar (FIFO)"
+        case .averageCost: "Ortalama alım fiyatı"
+        case .fifo: "En eski alım önce"
         }
     }
 }

@@ -39,10 +39,10 @@ struct SettingsView: View {
                 Text("Verilerin")
             }
             Section {
-                Picker("Değerleme fiyatı", selection: $priceKind) {
-                    ForEach(PriceKind.allCases, id: \.self) { Text($0.label).tag($0) }
+                Picker("Birikimin değeri", selection: $priceKind) {
+                    ForEach(PriceKind.allCases, id: \.self) { Text($0.valueLabel).tag($0) }
                 }
-                Picker("Maliyet yöntemi", selection: $costMethod) {
+                Picker("Kâr hesabı", selection: $costMethod) {
                     ForEach(CostMethod.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
                 NavigationLink {
@@ -60,7 +60,7 @@ struct SettingsView: View {
                 Toggle("Akıllı kontrol", isOn: $smartCheck)
                     .disabled(!SmartReader.isAvailable)
                 #if os(iOS)
-                Toggle("Toplamı kamerada bul", isOn: $liveScan)
+                Toggle("Anında fiş okuma", isOn: $liveScan)
                     .disabled(!LiveReceiptScanner.isAvailable)
                 #endif
             } header: {
@@ -75,9 +75,9 @@ struct SettingsView: View {
                     }
                     #if os(iOS)
                     if LiveReceiptScanner.isAvailable {
-                        Text("Toplamı kamerada bul: fişi çekmeden önce kamera yazıyı okur, TOPLAM görününce söyler. Yeni bir özellik; okuyamazsa belge kamerasına her zaman geçebilirsin.")
+                        Text("Anında fiş okuma: kamerayı fişe tuttuğunda toplam tutar, fotoğrafı çekmeden ekranda belirir. Yeni bir özellik; okuyamazsa belge kamerasına her zaman geçebilirsin.")
                     } else {
-                        Text("Bu cihaz toplamı kamerada bulamıyor; fişler belge kamerasıyla çekilir.")
+                        Text("Bu cihazda anında fiş okuma kullanılamıyor; fişler belge kamerasıyla çekilir.")
                     }
                     #endif
                 }
