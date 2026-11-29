@@ -57,9 +57,10 @@ struct TransactionEditor: View {
 
     /// Yarım sayfada klavye açıkken kategori bölümü klavyenin altında kalır; çipler klavyenin
     /// hemen üstünde de durur ki tutar → kategori → Kaydet akışı klavye kapanmadan bitsin (REQ-L4).
-    private var showsKeyboardCategories: Bool {
-        kind != .transfer && (focus == .amount || focus == .merchant)
-    }
+    /// Odağa bağlı değildir: klavye araç çubuğu odak değişirken yeniden kurulursa alan odağı bir an
+    /// kaybeder ve açılışta yazılan ilk karakterler düşer (QuickAddUITests). Çubuk zaten yalnız
+    /// klavye açıkken görünür.
+    private var showsKeyboardCategories: Bool { kind != .transfer }
 
     /// Kartla yapılan yeni giderde taksit seçilebilir (REQ-L9).
     private var offersInstallments: Bool { editing == nil && kind == .expense && account?.kind == .card }
