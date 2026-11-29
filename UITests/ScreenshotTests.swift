@@ -325,4 +325,47 @@ final class ScreenshotTests: XCTestCase {
             try shot("8-hesaplar")
         }
     }
+
+    /// İlk açılış kurulumu (specs/06 §10 "Başlarken"): boş ve doldurulmuş hali. Örnek veri yüklenmez;
+    /// kurulum UI testlerinde kapalı olduğundan `-show-setup` ile açtırılır.
+    @MainActor
+    func testCaptureSetup() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let directory = environment["SCREENSHOT_DIR"] else {
+            throw XCTSkip("SCREENSHOT_DIR verilmedi")
+        }
+        let suffix = environment["SCREENSHOT_SUFFIX"] ?? "light"
+        let output = URL(fileURLWithPath: directory)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing", "-show-setup", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
+        app.launch()
+
+        func shot(_ name: String) throws {
+            Thread.sleep(forTimeInterval: 1.0)
+            let data = XCUIScreen.main.screenshot().pngRepresentation
+            try data.write(to: output.appendingPathComponent("ios-\(name)-\(suffix).png"))
+        }
+
+        XCTAssertTrue(app.buttons["setup.start"].waitForExistence(timeout: 10))
+        try shot("30-baslarken")
+
+        /// Anahtarın kendisine dokun (satırın ortasına dokunmak her sürümde açmıyor).
+        func turnOn(_ title: String) {
+            let toggle = app.switches[title].firstMatch
+            guard toggle.waitForExistence(timeout: 3) else { return }
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
+        turnOn("Banka hesabım var")
+        turnOn("Kredi kartım var")
+        let salary = app.textFields["Aylık net maaş"].firstMatch
+        if salary.waitForExistence(timeout: 2) {
+            if !salary.isHittable { app.swipeUp() }
+            salary.tap()
+            app.typeText("85000")
+        }
+        try shot("30b-baslarken-dolu")
+        app.buttons["Atla"].firstMatch.tap()
+    }
 }

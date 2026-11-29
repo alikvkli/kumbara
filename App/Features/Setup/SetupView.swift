@@ -169,7 +169,8 @@ struct SetupView: View {
 }
 
 /// İlk açılışta kurulumu bir kez sunar. Daha önce kayıt girilmiş (güncellemeyle gelen) kullanıcıya
-/// gösterilmez, yalnız "tamamlandı" işaretlenir. UI testlerinde hiç açılmaz.
+/// gösterilmez, yalnız "tamamlandı" işaretlenir. UI testlerinde açılmaz; yalnız ekran görüntüsü testi
+/// `-show-setup` ile açtırır.
 struct SetupGate: ViewModifier {
     @Environment(\.modelContext) private var context
     @AppStorage(SettingsKey.setupDone) private var setupDone = false
@@ -178,6 +179,10 @@ struct SetupGate: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task {
+                if ProcessInfo.processInfo.arguments.contains("-show-setup") {
+                    isPresenting = true
+                    return
+                }
                 guard !setupDone, !ProcessInfo.processInfo.arguments.contains("-ui-testing") else { return }
                 // iCloud açıkken veri henüz inmemiş olabilir; kurulum mükerrer hesap açtırmasın.
                 if ICloudSync.isEnabled { setupDone = true; return }
