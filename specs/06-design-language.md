@@ -102,10 +102,10 @@ Liquid Glass'ın temel ilkesi, uygulamamızın da temel ilkesidir:
 ### 6.1 Gezinme
 ```swift
 TabView {
-    Tab("Özet", systemImage: "square.text.square") { SummaryView() }
-    Tab("İşlemler", systemImage: "list.bullet.rectangle") { LedgerView() }
+    Tab("Özet", systemImage: "house") { SummaryView() }
+    Tab("İşlemler", systemImage: "arrow.up.arrow.down") { LedgerView() }   // gelen/giden akış
     Tab("Birikim", systemImage: "chart.line.uptrend.xyaxis") { PortfolioView() }
-    Tab("Bütçe", systemImage: "chart.pie") { BudgetView() }
+    Tab("Bütçe", systemImage: "gauge.with.needle") { BudgetView() }         // tempo göstergesi
     Tab(role: .search) { SearchView() }          // ayrık arama sekmesi
 }
 .tabBarMinimizeBehavior(.onScrollDown)

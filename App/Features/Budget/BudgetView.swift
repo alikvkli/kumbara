@@ -33,7 +33,7 @@ struct BudgetView: View {
         Group {
             if budgetModels.isEmpty && suggestions.isEmpty {
                 ContentUnavailableView {
-                    Label("Bütçe yok", systemImage: "chart.pie")
+                    Label("Bütçe yok", systemImage: "gauge.with.needle")
                 } description: {
                     Text("Aylık bir limit belirle; her gün ne kadar harcayabileceğini ve ayı nasıl kapatacağını gör.")
                 } actions: {

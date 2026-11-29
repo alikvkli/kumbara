@@ -104,6 +104,13 @@ public enum LedgerSeeder {
             }
         }
 
+        // Varsayılan ikonu sonradan değişen kategoriler; kullanıcının seçtiği ikona dokunulmaz.
+        for category in try context.fetch(FetchDescriptor<LedgerCategory>()) {
+            guard let key = category.seedKey, let update = DefaultCategories.symbolUpdates[key],
+                  category.symbol == update.from else { continue }
+            category.symbol = update.to
+        }
+
         if try context.fetchCount(FetchDescriptor<LedgerAccount>()) == 0 {
             let name = locale.language.languageCode?.identifier == "tr" ? "Nakit" : "Cash"
             context.insert(LedgerAccount(name: name, kind: .cash, currency: .TRY))

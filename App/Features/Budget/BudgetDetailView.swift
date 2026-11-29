@@ -26,7 +26,7 @@ struct BudgetDetailView: View {
         if let budget, let status = try? store.statuses(for: month, calendar: calendar, rate: rate).first(where: { $0.id == budgetID }) {
             content(budget: budget, status: status)
         } else {
-            ContentUnavailableView("Bu ay için bütçe yok", systemImage: "chart.pie")
+            ContentUnavailableView("Bu ay için bütçe yok", systemImage: "gauge.with.needle")
         }
     }
 

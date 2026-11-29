@@ -23,17 +23,17 @@ struct SettingsView: View {
                 NavigationLink {
                     AccountsView()
                 } label: {
-                    Label("Hesaplar", systemImage: "building.columns")
+                    Label("Hesaplar", systemImage: "wallet.bifold")
                 }
                 NavigationLink {
                     CategoriesView()
                 } label: {
-                    Label("Kategoriler", systemImage: "square.grid.2x2")
+                    Label("Kategoriler", systemImage: "tag")
                 }
                 NavigationLink {
                     RecurringRulesView()
                 } label: {
-                    Label("Tekrarlayan işlemler", systemImage: "repeat")
+                    Label("Tekrarlayan işlemler", systemImage: "arrow.triangle.2.circlepath")
                 }
             } header: {
                 Text("Verilerin")
@@ -60,7 +60,7 @@ struct SettingsView: View {
                 Toggle("Akıllı kontrol", isOn: $smartCheck)
                     .disabled(!SmartReader.isAvailable)
                 #if os(iOS)
-                Toggle("Canlı tarama (deneme)", isOn: $liveScan)
+                Toggle("Toplamı kamerada bul", isOn: $liveScan)
                     .disabled(!LiveReceiptScanner.isAvailable)
                 #endif
             } header: {
@@ -75,9 +75,9 @@ struct SettingsView: View {
                     }
                     #if os(iOS)
                     if LiveReceiptScanner.isAvailable {
-                        Text("Canlı tarama: kamera açıkken fişin yazısı anında okunur; TOPLAM görününce çekmeden önce söylenir. Belge kamerasına her zaman geçebilirsin.")
+                        Text("Toplamı kamerada bul: fişi çekmeden önce kamera yazıyı okur, TOPLAM görününce söyler. Yeni bir özellik; okuyamazsa belge kamerasına her zaman geçebilirsin.")
                     } else {
-                        Text("Bu cihazda canlı tarama kullanılamıyor; fişler belge kamerasıyla çekilir.")
+                        Text("Bu cihaz toplamı kamerada bulamıyor; fişler belge kamerasıyla çekilir.")
                     }
                     #endif
                 }
@@ -109,7 +109,7 @@ struct SettingsView: View {
                 NavigationLink {
                     DataExchangeView()
                 } label: {
-                    Label("Dışa aktar ve yedekle", systemImage: "arrow.up.arrow.down.square")
+                    Label("Dışa aktar ve yedekle", systemImage: "externaldrive")
                 }
             } header: {
                 Text("Gizlilik ve yedek")

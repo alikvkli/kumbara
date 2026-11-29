@@ -11,10 +11,10 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
     var systemImage: String {
         switch self {
-        case .summary: "square.text.square"
-        case .ledger: "list.bullet.rectangle"
+        case .summary: "house"
+        case .ledger: "arrow.up.arrow.down"
         case .portfolio: "chart.line.uptrend.xyaxis"
-        case .budget: "chart.pie"
+        case .budget: "gauge.with.needle"
         }
     }
 }

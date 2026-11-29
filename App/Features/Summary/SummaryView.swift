@@ -45,7 +45,7 @@ struct SummaryView: View {
         Group {
             if transactions.isEmpty {
                 ContentUnavailableView {
-                    Label("Henüz işlem yok", systemImage: "square.text.square")
+                    Label("Henüz işlem yok", systemImage: "house")
                 } description: {
                     Text("İlk gelir ya da giderini ekle; aylık özet burada görünecek.")
                 } actions: {

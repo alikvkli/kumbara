@@ -24,7 +24,7 @@ struct LedgerView: View {
             .overlay {
                 if transactions.isEmpty {
                     ContentUnavailableView {
-                        Label("İşlem yok", systemImage: "list.bullet.rectangle")
+                        Label("İşlem yok", systemImage: "arrow.up.arrow.down")
                     } description: {
                         Text("Eklediğin ve fişten aktardığın işlemler burada listelenir.")
                     } actions: {
