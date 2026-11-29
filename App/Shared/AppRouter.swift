@@ -40,8 +40,8 @@ final class AppRouter {
     var savingsSplit: SavingsSplitRequest?
     /// Özet'te açılacak aylık rapor (rapor bildirimi, specs/10 §1).
     var reportMonth: LedgerMonth?
-    /// Bütçe'de ödeme takvimini aç (widget bağlantısı).
-    var isPresentingCalendar = false
+    /// Özet'te Ödemeler'i aç (yaklaşan ödemeler widget'ı).
+    var isPresentingPayments = false
     /// Birikim planı hatırlatmasına dokunuldu: bu planın alım formu açılır.
     var planToBuy: UUID?
 

@@ -217,33 +217,48 @@ PR'da biri varsa reddedilir:
 
 ## 10. Ekranlar — tel kafes (iOS)
 
-**Özet**
+**Özet** — tek soru: *bu ay neredeyim, bu hafta ne ödeyeceğim?*
 ```
 ┌──────────────────────────────────┐
-│ Özet                 ( + ⌕fiş )  │ ← cam kapsül araç grubu
+│ ⚙ Özet               ( ⌕fiş + )  │ ← cam kapsül araç grubu
 │ Kasım ⌄                          │
+│ Bu ay kalan                      │
+│ ₺18.420,50                       │ ← tek kahraman sayı, içerik katmanı
+│ ━━━━━━━━━━━━━━━━━━━━━━━━──────── │ ← gelirin harcanan payı
+│ Gelir     Gider        Günde  ›  │ ← üç etiketli sütun; "Günde" → Bütçe
+│ 62.000    43.580       1.240     │   (yalnız içinde bulunulan ay)
+│           geçen aydan  4 gün     │
+│           %8 az        kaldı     │
 │                                  │
-│ ₺18.420,50                       │ ← kahraman sayı, içerik katmanı
-│ Gelir 62.000 · Gider 43.579,50   │
-│ 4 gün kaldı · günlük 4.605 ₺     │
+│ ÖNÜMÜZDEKİ 7 GÜN                 │ ← en yakın 3 kalem + bağlantı
+│ Kredi kartı  2 Ara · son ödeme 8.420│
+│ Netflix      4 Ara · tahmini   229│
+│ (cal) Ödemeler        2 kalem daha ›│ ← Özet › Ödemeler
 │                                  │
-│ BÜTÇELER                         │ ← sistem Section, inset grouped
-│ Market      7.240 / 9.000   %80  │
-│ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━──── │ ← sistem ProgressView/Gauge
-│ Ulaşım      2.110 / 2.500   %84  │
+│ HARCAMA DAĞILIMI                 │
+│ ████████▓▓▓▓▓▒▒▒░░░              │ ← tek yığın çubuk (Swift Charts)
+│ (cart) Market    7.240     %31   │ ← satırda ayrı çubuk yok
+│ (fuel) Ulaşım    2.110     %9    │
+│ (…)    Diğer 5 kategori 3.900 %17│ ← 5'ten fazlaysa ilk 4 + Diğer
 │                                  │
-│ SON İŞLEMLER                     │
-│ (cart) Migros   Market  −1.249,90 │ ← (…) = SF Symbol adı
-│ (fuel) Opet     Yakıt   −2.000,00 │
-│ (in)   Maaş     Gelir  +62.000,00 │
-│                                  │
-│ ╭──────────────────────────────╮ │
-│ │ Gram 5.925 ▲%1,9 · USD 50,79 │ │ ← tabViewBottomAccessory (cam)
-│ ╰──────────────────────────────╯ │
-│ ╭──────────────────────────╮ ╭─╮ │
-│ │ Özet İşlem Birikim Bütçe │ │⌕│ │ ← sistem tab bar + arama sekmesi
-│ ╰──────────────────────────╯ ╰─╯ │
+│ SON İŞLEMLER (3) · Tüm işlemler  │
+│ Aylık raporlar                 › │
 └──────────────────────────────────┘
+```
+- "Bugün harcayabileceğin" ayrı satır/ikinci kahraman değildir; ayın üçüncü rakamıdır.
+- Kartlar, krediler, alacak/borç, abonelikler ve kira Özet'in ya da Bütçe'nin sonuna
+  bağlantı olarak eklenmez; hepsi **Ödemeler**'dedir. Bütçe'de yalnız bütçeye karşı
+  soru kalır ("Alabilir miyim?").
+
+**Ödemeler** (Özet › Ödemeler; yaklaşan ödemeler widget'ı buraya açılır)
+```
+Önümüzdeki 7 gün  ₺21.400  · 3 ödeme · Maaş: 5 gün sonra
+  (footer) 30 gün sonra nakit ve bankada ₺12.300 kalır
+KARTLAR            kart başı ekstre borcu, limit → kart ayrıntısı
+TAKİP ETTİKLERİN   Krediler · Alacak ve borçlar · Abonelikler · Kira artışı
+[ay ızgarası]      dokunulan gün aşağıdaki listeyi süzer
+ONAY BEKLİYOR      vadesi gelmiş tekrarlar
+ÖNÜMÜZDEKİ 30 GÜN  kalem listesi
 ```
 
 **Birikim**

@@ -37,7 +37,7 @@ Haziran 2024 %65,07 · Aralık 2024 %58,51 · Aralık 2025 %34,88 · Haziran 202
   sıradaki. Kaçıncı kira yılı başladığı yazılır.
 
 ## 4. Ekranlar
-- **Bütçe › Kira artışı** (Ödeme takvimi / Abonelikler / Alabilir miyim? bölümünde;
+- **Özet › Ödemeler › Kira artışı** (Takip ettiklerin bölümünde;
   sağda en yakın yenileme günü).
 - Liste: sözleşme adı, yenileme günü, "en fazla ₺X" ya da "oran bekleniyor". Boşken
   açıklama ve "Sözleşme ekle".

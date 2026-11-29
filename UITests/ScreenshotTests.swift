@@ -166,22 +166,6 @@ final class ScreenshotTests: XCTestCase {
                 try shot("11-butce-ekle")
                 app.buttons["Vazgeç"].firstMatch.tap()
             }
-            // Ödeme takvimi (specs/10 §5)
-            let paymentCalendar = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Ödeme takvimi")).firstMatch
-            if reveal(paymentCalendar) {
-                paymentCalendar.tap()
-                Thread.sleep(forTimeInterval: 1)
-                try shot("20-odeme-takvimi")
-                app.navigationBars.buttons.firstMatch.tap()
-            }
-            // Abonelikler (specs/10 §2)
-            let subscriptions = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Abonelikler")).firstMatch
-            if reveal(subscriptions) {
-                subscriptions.tap()
-                Thread.sleep(forTimeInterval: 1)
-                try shot("17-abonelikler")
-                app.navigationBars.buttons.firstMatch.tap()
-            }
             // Alabilir miyim? (specs/10 §3)
             let purchase = app.buttons["Alabilir miyim?"].firstMatch
             if reveal(purchase) {
@@ -193,6 +177,70 @@ final class ScreenshotTests: XCTestCase {
                     try shot("21-alabilir-miyim")
                 }
                 app.buttons["Kapat"].firstMatch.tap()
+            }
+            app.swipeDown()
+            app.swipeDown()
+        }
+
+        tapTab("Özet")
+        // Ödemeler (specs/06 §10, specs/10 §5): kartlar, krediler, alacak/borç, abonelikler, kira, takvim.
+        let payments = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Ödemeler")).firstMatch
+        if reveal(payments) {
+            payments.tap()
+            Thread.sleep(forTimeInterval: 1)
+            try shot("20-odemeler")
+            let card = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Kredi kartı")).firstMatch
+            if reveal(card) {
+                card.tap()
+                Thread.sleep(forTimeInterval: 1)
+                try shot("13-kart")
+                // Asgari ödersen (specs/11)
+                let interest = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Asgari ödersen")).firstMatch
+                if reveal(interest) {
+                    interest.tap()
+                    Thread.sleep(forTimeInterval: 1)
+                    try shot("25-kart-faiz")
+                    app.navigationBars.buttons.firstMatch.tap()
+                }
+                app.navigationBars.buttons.firstMatch.tap()
+            }
+            // Alacak ve borçlar (specs/10 §4)
+            let debts = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Alacak ve borçlar")).firstMatch
+            if reveal(debts) {
+                debts.tap()
+                Thread.sleep(forTimeInterval: 1)
+                try shot("23-alacak-borc")
+                let ayse = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Ayşe")).firstMatch
+                if ayse.waitForExistence(timeout: 2) {
+                    ayse.tap()
+                    Thread.sleep(forTimeInterval: 1)
+                    try shot("24-kisi")
+                    app.navigationBars.buttons.firstMatch.tap()
+                }
+                app.navigationBars.buttons.firstMatch.tap()
+            }
+            // Krediler (specs/13)
+            let loans = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Krediler")).firstMatch
+            if reveal(loans) {
+                loans.tap()
+                Thread.sleep(forTimeInterval: 1)
+                try shot("27-krediler")
+                let loan = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "İhtiyaç kredisi")).firstMatch
+                if loan.waitForExistence(timeout: 2) {
+                    loan.tap()
+                    Thread.sleep(forTimeInterval: 1)
+                    try shot("28-kredi")
+                    app.navigationBars.buttons.firstMatch.tap()
+                }
+                app.navigationBars.buttons.firstMatch.tap()
+            }
+            // Abonelikler (specs/10 §2)
+            let subscriptions = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Abonelikler")).firstMatch
+            if reveal(subscriptions) {
+                subscriptions.tap()
+                Thread.sleep(forTimeInterval: 1)
+                try shot("17-abonelikler")
+                app.navigationBars.buttons.firstMatch.tap()
             }
             // Kira artışı (specs/12)
             let rent = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Kira artışı")).firstMatch
@@ -207,24 +255,9 @@ final class ScreenshotTests: XCTestCase {
                 }
                 app.navigationBars.buttons.firstMatch.tap()
             }
-            app.swipeDown()
-            app.swipeDown()
-        }
-
-        tapTab("Özet")
-        let card = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Kredi kartı")).firstMatch
-        if reveal(card) {
-            card.tap()
-            Thread.sleep(forTimeInterval: 1)
-            try shot("13-kart")
-            // Asgari ödersen (specs/11)
-            let interest = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Asgari ödersen")).firstMatch
-            if reveal(interest) {
-                interest.tap()
-                Thread.sleep(forTimeInterval: 1)
-                try shot("25-kart-faiz")
-                app.navigationBars.buttons.firstMatch.tap()
-            }
+            // Ay ızgarası kaynakların altında.
+            app.swipeUp()
+            try shot("20-odeme-takvimi")
             app.navigationBars.buttons.firstMatch.tap()
             app.swipeDown()
             app.swipeDown()
@@ -250,42 +283,6 @@ final class ScreenshotTests: XCTestCase {
                         app.buttons["Kapat"].firstMatch.tap()
                     }
                 }
-                app.navigationBars.buttons.firstMatch.tap()
-            }
-            app.navigationBars.buttons.firstMatch.tap()
-            app.swipeDown()
-            app.swipeDown()
-            app.swipeDown()
-        }
-        // Alacak ve borçlar (specs/10 §4)
-        let debts = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Alacak ve borçlar")).firstMatch
-        if reveal(debts) {
-            debts.tap()
-            Thread.sleep(forTimeInterval: 1)
-            try shot("23-alacak-borc")
-            let ayse = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Ayşe")).firstMatch
-            if ayse.waitForExistence(timeout: 2) {
-                ayse.tap()
-                Thread.sleep(forTimeInterval: 1)
-                try shot("24-kisi")
-                app.navigationBars.buttons.firstMatch.tap()
-            }
-            app.navigationBars.buttons.firstMatch.tap()
-            app.swipeDown()
-            app.swipeDown()
-            app.swipeDown()
-        }
-        // Krediler (specs/13)
-        let loans = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Krediler")).firstMatch
-        if reveal(loans) {
-            loans.tap()
-            Thread.sleep(forTimeInterval: 1)
-            try shot("27-krediler")
-            let loan = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "İhtiyaç kredisi")).firstMatch
-            if loan.waitForExistence(timeout: 2) {
-                loan.tap()
-                Thread.sleep(forTimeInterval: 1)
-                try shot("28-kredi")
                 app.navigationBars.buttons.firstMatch.tap()
             }
             app.navigationBars.buttons.firstMatch.tap()

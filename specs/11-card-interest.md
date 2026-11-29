@@ -69,7 +69,7 @@ Yalnız TL kartta ve ödenmemiş ekstre varken; bağlantıda "+₺641 faiz".
   yalnız ödenen tutarın sonucunu gösterir.
 
 ## 7. Kullanıcı onayına sunulan kararlar
-- **F1:** Giriş yalnız kart ayrıntısında (Özet › kart). Ödeme takvimindeki kart satırına bağlantı eklenmedi.
+- **F1:** Giriş yalnız kart ayrıntısında (Özet › Ödemeler › kart). Ödeme takvimindeki kart satırına bağlantı eklenmedi.
 - **F2:** Limit alanı hesaplara eklenmedi (şema değişmesin); asgari oranı ekranda seçiliyor.
 - **F3:** Kartın oranı ve limit seçimi yedeğe girmiyor (UserDefaults).
 - **F4:** ₺100 kapanış eşiği ve 30 günlük dönem varsayımı (bankalar faizi gün gün ve kesimden

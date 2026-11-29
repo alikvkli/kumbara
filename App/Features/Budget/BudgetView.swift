@@ -12,7 +12,6 @@ struct BudgetView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.calendar) private var calendar
     @Environment(PriceBoard.self) private var board
-    @Environment(AppRouter.self) private var router
     // Gözlem için: işlem ya da bütçe değişince ekran yeniden hesaplanır.
     @Query private var transactions: [LedgerTransaction]
     @Query private var budgetModels: [Budget]
@@ -85,19 +84,11 @@ struct BudgetView: View {
                         }
                     }
 
-                    // Ödeme takvimi, abonelikler ve kira artışı (specs/10 §2, §5; specs/12).
+                    // Ödeme takvimi, abonelikler ve kira Özet › Ödemeler'de (specs/06 §10). Bütçede yalnız
+                    // bütçeye karşı soru: "Alabilir miyim?" (specs/10 §3).
                     Section {
-                        NavigationLink { PaymentCalendarView() } label: {
-                            PaymentCalendarLinkLabel()
-                        }
-                        NavigationLink { SubscriptionsView() } label: {
-                            SubscriptionsLinkLabel()
-                        }
                         Button { isCheckingPurchase = true } label: {
                             Label("Alabilir miyim?", systemImage: "questionmark.circle")
-                        }
-                        NavigationLink { RentContractsView() } label: {
-                            RentLinkLabel()
                         }
                     }
 
@@ -125,10 +116,6 @@ struct BudgetView: View {
             }
         }
         .navigationTitle("Bütçe")
-        .navigationDestination(isPresented: Binding(get: { router.isPresentingCalendar },
-                                                    set: { router.isPresentingCalendar = $0 })) {
-            PaymentCalendarView()
-        }
         .navigationDestination(item: $detail) { id in
             BudgetDetailView(budgetID: id, month: month)
         }
