@@ -15,12 +15,13 @@ struct BudgetView: View {
     // Gözlem için: işlem ya da bütçe değişince ekran yeniden hesaplanır.
     @Query private var transactions: [LedgerTransaction]
     @Query private var budgetModels: [Budget]
-    @State private var selectedMonth: LedgerMonth?
+    @Environment(AppRouter.self) private var router
     @State private var editing: BudgetEditor.Target?
     @State private var detail: UUID?
     @State private var isCheckingPurchase = false
 
-    private var month: LedgerMonth { selectedMonth ?? LedgerMonth(containing: .now, calendar: calendar) }
+    /// Özet'le ortak ay seçimi (AppRouter.selectedMonth).
+    private var month: LedgerMonth { router.selectedMonth ?? LedgerMonth(containing: .now, calendar: calendar) }
     private var store: BudgetStore { BudgetStore(context: context) }
 
     var body: some View {
@@ -43,7 +44,8 @@ struct BudgetView: View {
                 List {
                     Section {
                         VStack(alignment: .leading, spacing: 12) {
-                            MonthMenu(month: month, selection: $selectedMonth)
+                            MonthMenu(month: month, selection: Binding(get: { router.selectedMonth },
+                                                                       set: { router.selectedMonth = $0 }))
                             if let overall {
                                 // Dokunma hareketi değil buton: klavye, VoiceOver ve Switch Control da açar.
                                 Button { detail = overall.id } label: {

@@ -246,6 +246,8 @@ PR'da biri varsa reddedilir:
 └──────────────────────────────────┘
 ```
 - "Bugün harcayabileceğin" ayrı satır/ikinci kahraman değildir; ayın üçüncü rakamıdır.
+- Ay seçimi Özet ile Bütçe arasında ortaktır (Özet'te Ekim → Bütçe'de de Ekim).
+  Geçmiş bir aydayken seçicinin yanında "Bu aya dön" durur.
 - Kartlar, krediler, alacak/borç, abonelikler ve kira Özet'in ya da Bütçe'nin sonuna
   bağlantı olarak eklenmez; hepsi **Ödemeler**'dedir. Bütçe'de yalnız bütçeye karşı
   soru kalır ("Alabilir miyim?").

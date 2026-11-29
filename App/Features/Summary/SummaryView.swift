@@ -12,7 +12,6 @@ struct SummaryView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Environment(AppRouter.self) private var router
-    @State private var selectedMonth: LedgerMonth?
     @Environment(\.modelContext) private var context
     @Query private var budgets: [Budget]
     @AppStorage(SettingsKey.reportSeen) private var reportSeen = ""
@@ -20,6 +19,7 @@ struct SummaryView: View {
     /// Özet ana para biriminde; diğer para birimleri ayrıca belirtilir (kur desteği M2).
     private let currency = CurrencyCode.TRY
 
+    private var selectedMonth: LedgerMonth? { router.selectedMonth }
     private var month: LedgerMonth { selectedMonth ?? LedgerMonth(containing: .now, calendar: calendar) }
 
     /// Dağılım üst kategoriler üzerinden: alt kategori harcaması üstüne toplanır.
@@ -99,7 +99,8 @@ struct SummaryView: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 16) {
-                    MonthMenu(month: month, selection: $selectedMonth)
+                    MonthMenu(month: month, selection: Binding(get: { router.selectedMonth },
+                                                               set: { router.selectedMonth = $0 }))
                     MonthHeader(summary: summary, change: summary.expenseChange(from: previous),
                                 allowance: allowance, hasBudget: overall != nil) { router.show(.budget) }
                 }
@@ -243,19 +244,34 @@ private struct SpendBar: View {
     }
 }
 
+/// Ay seçici. Seçim sekmeler arasında ortak olduğundan (AppRouter.selectedMonth) geçmiş bir aydayken
+/// yanında "Bu aya dön" durur; içinde bulunulan ay seçilince seçim temizlenir.
 struct MonthMenu: View {
     let month: LedgerMonth
     @Binding var selection: LedgerMonth?
     @Environment(\.calendar) private var calendar
 
+    private var current: LedgerMonth { LedgerMonth(containing: .now, calendar: calendar) }
+
     private var recentMonths: [LedgerMonth] {
-        let current = LedgerMonth(containing: .now, calendar: calendar)
-        return Array(sequence(first: current) { $0.previous }.prefix(12))
+        Array(sequence(first: current) { $0.previous }.prefix(12))
     }
 
     var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            menu
+            if month != current {
+                Spacer()
+                Button("Bu aya dön") { selection = nil }
+                    .font(.subheadline)
+                    .buttonStyle(.borderless)
+            }
+        }
+    }
+
+    private var menu: some View {
         Menu {
-            Picker("Ay", selection: Binding(get: { month }, set: { selection = $0 })) {
+            Picker("Ay", selection: Binding(get: { month }, set: { selection = $0 == current ? nil : $0 })) {
                 ForEach(recentMonths, id: \.self) { item in
                     Text(title(item)).tag(item)
                 }

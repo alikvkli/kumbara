@@ -30,6 +30,9 @@ final class AppRouter {
     }
 
     var destination: Destination = .section(.summary)
+    /// Özet ve Bütçe'de bakılan ay; sekmeler arasında ortak (nil = içinde bulunulan ay).
+    /// Özet'te Ekim'e bakıp Bütçe'ye geçen Ekim'i görür.
+    var selectedMonth: LedgerMonth?
     var isPresentingQuickAdd = false
     var isPresentingTradeEditor = false
     var isPresentingMarket = false
