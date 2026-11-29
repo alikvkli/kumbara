@@ -28,6 +28,8 @@ final class QuickAddUITests: XCTestCase {
 
         // Klavyeden yazmak dokunuş sayılmaz: alan zaten odakta.
         app.typeText("250")
+        // Yazılanın tutar alanına ulaştığını doğrula (klavye araç çubuğu odağı çalmamalı).
+        XCTAssertEqual(amount.value as? String, "250")
 
         // Dokunuş 2: Kaydet
         let save = app.buttons["editor.save"]

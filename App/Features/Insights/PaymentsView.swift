@@ -1,36 +1,76 @@
+import Combine
 import KumbaraCore
 import KumbaraData
 import SwiftData
 import SwiftUI
 
-/// Bütçe › Ödeme takvimi (REQ-I5, specs/10 §5). Kayıt oluşturmaz; dokunulan kalem kaynağına gider.
-struct PaymentCalendarView: View {
+/// Özet › Ödemeler (REQ-I5, specs/10 §5, specs/06 §10). Yaklaşan her ödemenin ve kaynağının tek yeri:
+/// 7 günlük toplam, kartlar, krediler, alacak/borç, abonelikler, kira; ardından ay ızgarası ve liste.
+/// Kayıt oluşturmaz.
+struct PaymentsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
-    @Query private var transactions: [LedgerTransaction]
-    @Query private var rules: [RecurringRule]
     @State private var month = LedgerMonth(containing: .now, calendar: .current)
     @State private var selectedDay: Date?
+    @State private var snapshot: Snapshot?
 
-    private var store: InsightStore { InsightStore(context: context) }
+    /// Ekranın bütün hesabı. Gövdede değil, açılışta ve her kayıttan sonra bir kez yapılır: gövdede
+    /// hesaplanırken (bölümler hiç çizilmese bile) Özet › Ödemeler açılınca uygulama boşa çıkmıyordu
+    /// (PaymentsUITests; tanı: hiçbir bölüm çizilmeden de kilitleniyordu, Özet'ten başka sayfa açılıyordu).
+    struct Snapshot {
+        var items: [UpcomingPayment]
+        var balance: Decimal?
+        var pending: [LedgerTransaction]
+        var cards: [(LedgerAccount, CardStatement)]
+    }
+
+    private func compute() -> Snapshot {
+        let today = calendar.startOfDay(for: .now)
+        let store = InsightStore(context: context)
+        let accounts = ((try? context.fetch(FetchDescriptor<LedgerAccount>(sortBy: [SortDescriptor(\.sortIndex)]))) ?? [])
+            .filter { !$0.isArchived }
+        let installments = InstallmentStore(context: context)
+        return Snapshot(
+            items: (try? store.upcomingPayments(from: today, days: 92, calendar: calendar)) ?? [],
+            balance: try? store.liquidBalance(),
+            pending: ((try? RecurringStore(context: context).pendingDrafts()) ?? []).filter { $0.recurrenceID != nil },
+            cards: accounts.compactMap { account in
+                (try? installments.statement(for: account, calendar: calendar)).map { (account, $0) }
+            })
+    }
 
     var body: some View {
+        Group {
+            if let snapshot {
+                content(snapshot)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .navigationTitle("Ödemeler")
+        .task { if snapshot == nil { snapshot = compute() } }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+            snapshot = compute()
+        }
+    }
+
+    private func content(_ snapshot: Snapshot) -> some View {
         let today = calendar.startOfDay(for: .now)
-        let items = (try? store.upcomingPayments(from: today, days: 92, calendar: calendar)) ?? []
+        let items = snapshot.items
         let week = PaymentCalendar.window(items, from: today, days: 7, calendar: calendar)
         let thirty = PaymentCalendar.window(items, from: today, days: 30, calendar: calendar)
         let income = PaymentCalendar.nextIncome(items, from: today, calendar: calendar)
-        let balance = try? store.liquidBalance()
-        let pending = ((try? RecurringStore(context: context).pendingDrafts()) ?? []).filter { $0.recurrenceID != nil }
+        let listed = selectedDay.map { day in items.filter { $0.date == day } } ?? thirty.items
 
-        List {
+        return List {
             Section {
                 CalendarHeader(week: week, income: income)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
             } footer: {
-                if let balance {
+                if let balance = snapshot.balance {
                     let after = PaymentCalendar.balance(starting: balance, items: thirty.items)
                     if after.lowest < 0, let date = after.lowestDate {
                         Text("Nakit ve banka hesapların \(date.formatted(.dateTime.day().month(.wide))) günü \(money(-after.lowest)) eksiye düşebilir.")
@@ -41,15 +81,33 @@ struct PaymentCalendarView: View {
                 }
             }
 
+            if !snapshot.cards.isEmpty {
+                Section("Kartlar") {
+                    ForEach(snapshot.cards, id: \.0.id) { card in
+                        NavigationLink { CardDetailView(account: card.0) } label: {
+                            CardSummaryRow(account: card.0, statement: card.1)
+                        }
+                    }
+                }
+            }
+
+            // Ödemelerin kaynakları; eskiden Özet ve Bütçe'nin sonuna dağılmıştı.
+            Section("Takip ettiklerin") {
+                NavigationLink { LoansView() } label: { LoansLinkLabel() }
+                NavigationLink { PeopleView() } label: { DebtsLinkLabel() }
+                NavigationLink { SubscriptionsView() } label: { SubscriptionsLinkLabel() }
+                NavigationLink { RentContractsView() } label: { RentLinkLabel() }
+            }
+
             Section {
                 MonthGrid(month: $month, items: items, selectedDay: $selectedDay)
             } footer: {
                 Text("Noktalar o günün ödemeleri (en çok 3), yeşil nokta gelir. Tutar yazan günler ayın en büyük ödeme günleri.")
             }
 
-            if !pending.isEmpty {
+            if !snapshot.pending.isEmpty {
                 Section {
-                    ForEach(pending) { draft in
+                    ForEach(snapshot.pending) { draft in
                         LabeledContent {
                             Text(verbatim: draft.amount.formatted(locale: locale)).monospacedDigit()
                         } label: {
@@ -66,7 +124,6 @@ struct PaymentCalendarView: View {
                 }
             }
 
-            let listed = selectedDay.map { day in items.filter { $0.date == day } } ?? thirty.items
             Section {
                 if listed.isEmpty {
                     Text(selectedDay == nil ? LocalizedStringKey("Önümüzdeki 30 günde bilinen ödeme yok.") : LocalizedStringKey("Bu gün için ödeme yok."))
@@ -86,7 +143,6 @@ struct PaymentCalendarView: View {
                 Text("Tekrarlayan işlemler, kart son ödemeleri, kredi taksitleri ve aboneliklerden. Kartla ödenen abonelikler kart ödemesinin içindedir; \"tahmini\" yazanlar geçmiş ödemelerden çıkarıldı.")
             }
         }
-        .navigationTitle("Ödeme takvimi")
     }
 
     private func money(_ value: Decimal) -> String { Money(value, .TRY).formatted(locale: locale, fractionDigits: 0) }
@@ -146,23 +202,39 @@ private struct MonthGrid: View {
                     .disabled(month >= LedgerMonth(containing: .now, calendar: calendar).next.next)
             }
             .buttonStyle(.borderless)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 6) {
-                ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
-                    Text(verbatim: symbol).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            // Tembel olmayan Grid: List satırı içindeki LazyVGrid, bu ekrandan bir sayfaya geçilirken
+            // yerleşim döngüsüne girip uygulamayı kilitliyordu (kart ayrıntısı açılmıyordu). 42 hücre
+            // için tembel yükleme gereksiz.
+            Grid(horizontalSpacing: 4, verticalSpacing: 6) {
+                GridRow {
+                    ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                        Text(verbatim: symbol).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
-                ForEach(Array(days.enumerated()), id: \.offset) { _, day in
-                    if let day {
-                        let dayItems = byDay[day] ?? []
-                        DayCell(day: day, items: dayItems, isToday: day == today, isPast: day < today,
-                                isSelected: selectedDay == day, isLarge: large.contains(day))
-                            .onTapGesture { selectedDay = selectedDay == day ? nil : day }
-                    } else {
-                        Color.clear.frame(height: 46)
+                ForEach(Array(weeks(days).enumerated()), id: \.offset) { _, week in
+                    GridRow {
+                        ForEach(Array(week.enumerated()), id: \.offset) { _, day in
+                            if let day {
+                                let dayItems = byDay[day] ?? []
+                                DayCell(day: day, items: dayItems, isToday: day == today, isPast: day < today,
+                                        isSelected: selectedDay == day, isLarge: large.contains(day))
+                                    .onTapGesture { selectedDay = selectedDay == day ? nil : day }
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity, minHeight: 46)
+                            }
+                        }
                     }
                 }
             }
         }
         .padding(.vertical, 4)
+    }
+
+    /// Günleri 7'li haftalara böler; son hafta boşlukla tamamlanır.
+    private func weeks(_ days: [Date?]) -> [[Date?]] {
+        let padded = days + Array(repeating: nil, count: (7 - days.count % 7) % 7)
+        return stride(from: 0, to: padded.count, by: 7).map { Array(padded[$0..<$0 + 7]) }
     }
 
     /// Görünen ayın en büyük (en çok 3) ödeme günü; ₺1.000 altı sayılmaz.
@@ -286,24 +358,51 @@ struct UpcomingRow: View {
     }
 }
 
-/// Bütçe ekranındaki bağlantı: "Ödeme takvimi · 7 günde ₺21.400".
-struct PaymentCalendarLinkLabel: View {
+/// Özet › "Önümüzdeki 7 gün": en yakın üç kalem ve Ödemeler bağlantısı.
+struct UpcomingPaymentsSection: View {
+    @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
+    // Gözlem için: işlem, kural ya da kredi değişince yeniden hesaplanır.
     @Query private var transactions: [LedgerTransaction]
+    @Query private var rules: [RecurringRule]
+    @Query private var loans: [Loan]
 
     var body: some View {
         let today = calendar.startOfDay(for: .now)
         let items = (try? InsightStore(context: context).upcomingPayments(from: today, days: 7, calendar: calendar)) ?? []
         let week = PaymentCalendar.window(items, from: today, days: 7, calendar: calendar)
-        HStack {
-            Label("Ödeme takvimi", systemImage: "calendar")
-            Spacer()
-            if week.outgoing > 0 {
-                Text("7 günde \(Money(week.outgoing, .TRY).formatted(locale: locale, fractionDigits: 0))")
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+        Section {
+            ForEach(week.items.prefix(3)) { item in
+                UpcomingRow(item: item)
+            }
+            // NavigationLink değil: Ödemeler Özet'te tek yoldan, router'a bağlı navigationDestination ile açılır
+            // (widget de aynı yolu kullanır). İkisi birlikteyken bağlama `false` dururken sayfa bağlantıyla
+            // açılıyor; Ödemeler'den bir sayfaya daha geçilince gezinti sürekli yeniden hesaplanıp uygulama
+            // kilitleniyordu (kart ayrıntısı açılmıyordu).
+            Button { router.isPresentingPayments = true } label: {
+                HStack {
+                    Label("Ödemeler", systemImage: "calendar")
+                    Spacer()
+                    if week.items.count > 3 {
+                        Text("\(week.items.count - 3) kalem daha")
+                            .foregroundStyle(.secondary)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } header: {
+            Text("Önümüzdeki 7 gün")
+        } footer: {
+            if week.items.isEmpty {
+                Text("Bu hafta bilinen ödeme yok. Kartlar, krediler, abonelikler ve kira Ödemeler'de.")
+            } else if week.outgoing > 0 {
+                Text("Toplam \(Money(week.outgoing, .TRY).formatted(locale: locale, fractionDigits: 0)) ödeme.")
             }
         }
     }

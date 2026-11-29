@@ -102,10 +102,10 @@ Liquid Glass'ın temel ilkesi, uygulamamızın da temel ilkesidir:
 ### 6.1 Gezinme
 ```swift
 TabView {
-    Tab("Özet", systemImage: "square.text.square") { SummaryView() }
-    Tab("İşlemler", systemImage: "list.bullet.rectangle") { LedgerView() }
+    Tab("Özet", systemImage: "house") { SummaryView() }
+    Tab("İşlemler", systemImage: "arrow.up.arrow.down") { LedgerView() }   // gelen/giden akış
     Tab("Birikim", systemImage: "chart.line.uptrend.xyaxis") { PortfolioView() }
-    Tab("Bütçe", systemImage: "chart.pie") { BudgetView() }
+    Tab("Bütçe", systemImage: "gauge.with.needle") { BudgetView() }         // tempo göstergesi
     Tab(role: .search) { SearchView() }          // ayrık arama sekmesi
 }
 .tabBarMinimizeBehavior(.onScrollDown)
@@ -125,6 +125,15 @@ TabView {
 - Sayfa: `.presentationDetents([.medium, .large])`; `.medium`'da tutar + kategori
   + kaydet sığar. iOS 26+ yarı yükseklik sayfa sistem camıyla gelir; arka plan
   rengi verilmez.
+- Formun ilk satırı tutardır. Tür (Gider/Gelir/Transfer) iOS'ta başlık menüsündedir
+  (`toolbarTitleMenu`, "Yeni gider ⌄"); kayıtların çoğu gider olduğundan segment
+  formda yer kaplamaz. macOS'ta formda segment olarak kalır.
+- Klavye açıkken (tutar ya da satıcı odaklı) kategori çipleri klavyenin üstünde
+  durur (`ToolbarItem(placement: .keyboard)`, ortak arka plan gizli): yarım sayfada
+  kategori bölümü klavyenin altında kaldığı için. Akış: + → tutar yaz → çip → Kaydet,
+  klavye hiç kapanmadan.
+- Öneri ve kategori çipleri aynı sistem biçimi: `.bordered` + `.capsule`; elle
+  arka plan çizilmez.
 - Kilit ekranı / Denetim Merkezi / Eylem Butonu: `ControlWidget` ile
   "Harcama ekle" ve "Fiş tara" kontrolleri (App Intent tabanlı, REQ-C7).
 
@@ -208,42 +217,61 @@ PR'da biri varsa reddedilir:
 
 ## 10. Ekranlar — tel kafes (iOS)
 
-**Özet**
+**Özet** — tek soru: *bu ay neredeyim, bu hafta ne ödeyeceğim?*
 ```
 ┌──────────────────────────────────┐
-│ Özet                 ( + ⌕fiş )  │ ← cam kapsül araç grubu
+│ ⚙ Özet               ( ⌕fiş + )  │ ← cam kapsül araç grubu
 │ Kasım ⌄                          │
+│ Bu ay kalan                      │
+│ ₺18.420,50                       │ ← tek kahraman sayı, içerik katmanı
+│ ━━━━━━━━━━━━━━━━━━━━━━━━──────── │ ← gelirin harcanan payı
+│ Gelir     Gider        Günde  ›  │ ← üç etiketli sütun; "Günde" → Bütçe
+│ 62.000    43.580       1.240     │   (yalnız içinde bulunulan ay)
+│           geçen aydan  4 gün     │
+│           %8 az        kaldı     │
 │                                  │
-│ ₺18.420,50                       │ ← kahraman sayı, içerik katmanı
-│ Gelir 62.000 · Gider 43.579,50   │
-│ 4 gün kaldı · günlük 4.605 ₺     │
+│ ÖNÜMÜZDEKİ 7 GÜN                 │ ← en yakın 3 kalem + bağlantı
+│ Kredi kartı  2 Ara · son ödeme 8.420│
+│ Netflix      4 Ara · tahmini   229│
+│ (cal) Ödemeler        2 kalem daha ›│ ← Özet › Ödemeler
 │                                  │
-│ BÜTÇELER                         │ ← sistem Section, inset grouped
-│ Market      7.240 / 9.000   %80  │
-│ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━──── │ ← sistem ProgressView/Gauge
-│ Ulaşım      2.110 / 2.500   %84  │
+│ HARCAMA DAĞILIMI                 │
+│ ████████▓▓▓▓▓▒▒▒░░░              │ ← tek yığın çubuk (Swift Charts)
+│ (cart) Market    7.240     %31   │ ← satırda ayrı çubuk yok
+│ (fuel) Ulaşım    2.110     %9    │
+│ (…)    Diğer 5 kategori 3.900 %17│ ← 5'ten fazlaysa ilk 4 + Diğer
 │                                  │
-│ SON İŞLEMLER                     │
-│ (cart) Migros   Market  −1.249,90 │ ← (…) = SF Symbol adı
-│ (fuel) Opet     Yakıt   −2.000,00 │
-│ (in)   Maaş     Gelir  +62.000,00 │
-│                                  │
-│ ╭──────────────────────────────╮ │
-│ │ Gram 5.925 ▲%1,9 · USD 50,79 │ │ ← tabViewBottomAccessory (cam)
-│ ╰──────────────────────────────╯ │
-│ ╭──────────────────────────╮ ╭─╮ │
-│ │ Özet İşlem Birikim Bütçe │ │⌕│ │ ← sistem tab bar + arama sekmesi
-│ ╰──────────────────────────╯ ╰─╯ │
+│ SON İŞLEMLER (3) · Tüm işlemler  │
+│ Aylık raporlar                 › │
 └──────────────────────────────────┘
+```
+- "Bugün harcayabileceğin" ayrı satır/ikinci kahraman değildir; ayın üçüncü rakamıdır.
+- Ay seçimi Özet ile Bütçe arasında ortaktır (Özet'te Ekim → Bütçe'de de Ekim).
+  Geçmiş bir aydayken seçicinin yanında "Bu aya dön" durur.
+- Kartlar, krediler, alacak/borç, abonelikler ve kira Özet'in ya da Bütçe'nin sonuna
+  bağlantı olarak eklenmez; hepsi **Ödemeler**'dedir. Bütçe'de yalnız bütçeye karşı
+  soru kalır ("Alabilir miyim?").
+
+**Ödemeler** (Özet › Ödemeler; yaklaşan ödemeler widget'ı buraya açılır)
+```
+Önümüzdeki 7 gün  ₺21.400  · 3 ödeme · Maaş: 5 gün sonra
+  (footer) 30 gün sonra nakit ve bankada ₺12.300 kalır
+KARTLAR            kart başı ekstre borcu, limit → kart ayrıntısı
+TAKİP ETTİKLERİN   Krediler · Alacak ve borçlar · Abonelikler · Kira artışı
+[ay ızgarası]      dokunulan gün aşağıdaki listeyi süzer
+ONAY BEKLİYOR      vadesi gelmiş tekrarlar
+ÖNÜMÜZDEKİ 30 GÜN  kalem listesi
 ```
 
 **Birikim**
 ```
 ┌──────────────────────────────────┐
 │ Birikim                  ( + )   │
-│ ₺412.870                ▲ %18,2  │
+│ ₺412.870                         │ ← kahraman sayı
+│ ▲ ₺63.420  +%18,20               │ ← gerçekleşmemiş kâr/zarar
 │ Bozdurma · 5 dk önce             │
-│ USD'ye göre ▲ %4,1 · TÜFE ▼ %2,3 │
+│ Yatırdığın  Dolara göre  Gerçekleşen│ ← etiketli sütunlar (Özet'le aynı dil);
+│ 349.450     ▲ 12.400     +3.200  │   olmayan rakam sütun açmaz
 │ [1A][3A][1Y][Tümü]               │ ← segmented Picker
 │ ╱╲__╱‾‾╲_╱‾‾‾ (Swift Charts)      │
 │                                  │
@@ -255,6 +283,27 @@ PR'da biri varsa reddedilir:
 │   ort. 41,20 · şimdi 50,77       │
 └──────────────────────────────────┘
 ```
+- Bölüm sırası: kahraman · grafik · **Varlıklar** · Hedefler · Birikim planları · Kapanan.
+  Varlıklar ekranın asıl içeriğidir; hedef ve planlar onu aşağı itmez.
+- Kahraman bölgede dipnot dizisi yok: "USD'de tutsaydın…", "Gerçekleşen…" gibi cümleler
+  sütun olur; "fiyatı yok" uyarısı bölüm dipnotudur.
+
+**Başlarken** (ilk açılış; yalnız hiç işlem yokken ve tek "Nakit" hesabı varken, bir kez)
+```
+Başlarken                    Atla · [Başla]
+HESAPLARIN   [ ] Banka hesabım var → ad, şu anki bakiye
+             [ ] Kredi kartım var  → ad, kesim günü, son ödeme günü, limit
+GELİR        Aylık net maaş (isteğe bağlı) → maaş günü
+```
+- Tek sade `Form`; illüstrasyon, selamlama, adım sayacı yok (§9). Her alan isteğe bağlı,
+  "Atla" hiçbir şey oluşturmaz. Maaş aylık tekrarlayan gelir kuralı olur (onaylı taslak, C5).
+- Güncellemeyle gelen (kaydı olan) kullanıcıya, iCloud açıkken ve UI testlerinde gösterilmez.
+
+**Arama**
+- Metin + token'lar: kategori (üst kategori alt kategorileri kapsar), hesap, dönem (Bu ay /
+  Geçen ay / Son 3 ay); her türden bir token. Öneriler yazarken alanın altında.
+- Boşken: son 5 arama (yalnız cihazda) ve son 3 ayın sık kategorileri.
+- Sonuçların başında "N işlem · net ₺X"; dövizli kayıtlar toplama girmez, sayısı yazılır.
 
 **Fiş onayı**
 ```

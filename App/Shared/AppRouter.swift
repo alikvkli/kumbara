@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import KumbaraCore
 import Observation
 
@@ -10,10 +11,10 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
     var systemImage: String {
         switch self {
-        case .summary: "square.text.square"
-        case .ledger: "list.bullet.rectangle"
+        case .summary: "house"
+        case .ledger: "arrow.up.arrow.down"
         case .portfolio: "chart.line.uptrend.xyaxis"
-        case .budget: "chart.pie"
+        case .budget: "gauge.with.needle"
         }
     }
 }
@@ -30,6 +31,9 @@ final class AppRouter {
     }
 
     var destination: Destination = .section(.summary)
+    /// Özet ve Bütçe'de bakılan ay; sekmeler arasında ortak (nil = içinde bulunulan ay).
+    /// Özet'te Ekim'e bakıp Bütçe'ye geçen Ekim'i görür.
+    var selectedMonth: LedgerMonth?
     var isPresentingQuickAdd = false
     var isPresentingTradeEditor = false
     var isPresentingMarket = false
@@ -40,12 +44,23 @@ final class AppRouter {
     var savingsSplit: SavingsSplitRequest?
     /// Özet'te açılacak aylık rapor (rapor bildirimi, specs/10 §1).
     var reportMonth: LedgerMonth?
-    /// Bütçe'de ödeme takvimini aç (widget bağlantısı).
-    var isPresentingCalendar = false
+    /// Özet'te Ödemeler'i aç (yaklaşan ödemeler widget'ı).
+    var isPresentingPayments = false
     /// Birikim planı hatırlatmasına dokunuldu: bu planın alım formu açılır.
     var planToBuy: UUID?
 
     func show(_ section: AppSection) { destination = .section(section) }
+
+    /// Router'a bağlanan Binding; yalnız değer değişince yazar.
+    ///
+    /// @Observable, aynı değerin yazılmasını da değişiklik sayar. SwiftUI gezinti sırasında
+    /// navigationDestination(isPresented:/item:) bağlamasına aynı değeri tekrar yazınca okuyan görünüm
+    /// yeniden çiziliyor, hedef yeniden kuruluyor ve yine yazılıyordu: Özet › Ödemeler'de uygulama
+    /// hiç boşa çıkmıyordu (PaymentsUITests).
+    func binding<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<AppRouter, Value>) -> Binding<Value> {
+        Binding(get: { self[keyPath: keyPath] },
+                set: { newValue in if self[keyPath: keyPath] != newValue { self[keyPath: keyPath] = newValue } })
+    }
 
     /// Hızlı ekleme sayfası kapanınca çağrılır; iki sayfa üst üste açılmasın diye sıralı.
     func presentPendingSavingsSplit() {

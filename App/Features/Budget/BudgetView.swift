@@ -12,16 +12,16 @@ struct BudgetView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.calendar) private var calendar
     @Environment(PriceBoard.self) private var board
-    @Environment(AppRouter.self) private var router
     // Gözlem için: işlem ya da bütçe değişince ekran yeniden hesaplanır.
     @Query private var transactions: [LedgerTransaction]
     @Query private var budgetModels: [Budget]
-    @State private var selectedMonth: LedgerMonth?
+    @Environment(AppRouter.self) private var router
     @State private var editing: BudgetEditor.Target?
     @State private var detail: UUID?
     @State private var isCheckingPurchase = false
 
-    private var month: LedgerMonth { selectedMonth ?? LedgerMonth(containing: .now, calendar: calendar) }
+    /// Özet'le ortak ay seçimi (AppRouter.selectedMonth).
+    private var month: LedgerMonth { router.selectedMonth ?? LedgerMonth(containing: .now, calendar: calendar) }
     private var store: BudgetStore { BudgetStore(context: context) }
 
     var body: some View {
@@ -33,7 +33,7 @@ struct BudgetView: View {
         Group {
             if budgetModels.isEmpty && suggestions.isEmpty {
                 ContentUnavailableView {
-                    Label("Bütçe yok", systemImage: "chart.pie")
+                    Label("Bütçe yok", systemImage: "gauge.with.needle")
                 } description: {
                     Text("Aylık bir limit belirle; her gün ne kadar harcayabileceğini ve ayı nasıl kapatacağını gör.")
                 } actions: {
@@ -44,12 +44,14 @@ struct BudgetView: View {
                 List {
                     Section {
                         VStack(alignment: .leading, spacing: 12) {
-                            MonthMenu(month: month, selection: $selectedMonth)
+                            MonthMenu(month: month, selection: router.binding(\.selectedMonth))
                             if let overall {
-                                OverallHeader(status: overall)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture { detail = overall.id }
-                                    .accessibilityAddTraits(.isButton)
+                                // Dokunma hareketi değil buton: klavye, VoiceOver ve Switch Control da açar.
+                                Button { detail = overall.id } label: {
+                                    OverallHeader(status: overall)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
                             } else {
                                 OverallPrompt { editing = .overall }
                             }
@@ -70,7 +72,8 @@ struct BudgetView: View {
                                 .swipeActions {
                                     Button("Sil", role: .destructive) { if let model { try? store.delete(model) } }
                                     if let category = model?.category {
-                                        Button("Düzenle") { editing = .category(category) }.tint(.accentColor)
+                                        // Vurgu rengi yalnız birincil eylemde (specs/06 §3); kaydırma eylemi sistem renginde.
+                                        Button("Düzenle") { editing = .category(category) }
                                     }
                                 }
                             }
@@ -85,19 +88,11 @@ struct BudgetView: View {
                         }
                     }
 
-                    // Ödeme takvimi, abonelikler ve kira artışı (specs/10 §2, §5; specs/12).
+                    // Ödeme takvimi, abonelikler ve kira Özet › Ödemeler'de (specs/06 §10). Bütçede yalnız
+                    // bütçeye karşı soru: "Alabilir miyim?" (specs/10 §3).
                     Section {
-                        NavigationLink { PaymentCalendarView() } label: {
-                            PaymentCalendarLinkLabel()
-                        }
-                        NavigationLink { SubscriptionsView() } label: {
-                            SubscriptionsLinkLabel()
-                        }
                         Button { isCheckingPurchase = true } label: {
                             Label("Alabilir miyim?", systemImage: "questionmark.circle")
-                        }
-                        NavigationLink { RentContractsView() } label: {
-                            RentLinkLabel()
                         }
                     }
 
@@ -125,10 +120,6 @@ struct BudgetView: View {
             }
         }
         .navigationTitle("Bütçe")
-        .navigationDestination(isPresented: Binding(get: { router.isPresentingCalendar },
-                                                    set: { router.isPresentingCalendar = $0 })) {
-            PaymentCalendarView()
-        }
         .navigationDestination(item: $detail) { id in
             BudgetDetailView(budgetID: id, month: month)
         }

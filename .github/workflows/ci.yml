@@ -120,16 +120,25 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           mkdir -p "$PWD/screenshots"
+          # Açık turda bir test düşse de koyu tur çalışır; sonuç paketleri hata olursa ayrıca yüklenir.
+          FAILED=0
           for APPEARANCE in light dark; do
             xcrun simctl ui "$UDID" appearance "$APPEARANCE"
             TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots" TEST_RUNNER_SCREENSHOT_SUFFIX="$APPEARANCE" \
             xcodebuild test-without-building -project Kumbara.xcodeproj -scheme Kumbara \
               -destination "id=$UDID" -derivedDataPath build \
+              -resultBundlePath "screenshot-tests-$APPEARANCE.xcresult" \
               -only-testing:KumbaraUITests/ScreenshotTests \
               -only-testing:KumbaraUITests/CaptureUITests/testDemoReceiptIsRecognised \
-              -retry-tests-on-failure -test-iterations 2 | xcbeautify
+              -retry-tests-on-failure -test-iterations 2 | xcbeautify || FAILED=1
           done
           ls -la screenshots
+          if [ "$FAILED" = 1 ]; then
+            mkdir -p screenshot-failure
+            cp -R screenshot-tests-*.xcresult screenshot-failure/ 2>/dev/null || true
+            cp ~/Library/Logs/DiagnosticReports/Kumbara*.ips screenshot-failure/ 2>/dev/null || true
+            exit 1
+          fi
       - name: macOS screenshot
         if: env.SCREENSHOTS == 'true'
         continue-on-error: true
@@ -141,6 +150,12 @@ jobs:
           osascript -e 'tell application "System Events" to tell process "Kumbara" to set frontmost to true' || true
           sleep 2
           screencapture -x screenshots/macos-1-ozet-light.png
+      - uses: actions/upload-artifact@v4
+        if: failure() && env.SCREENSHOTS == 'true'
+        with:
+          name: screenshot-test-failure
+          path: screenshot-failure
+          if-no-files-found: ignore
       # Bir ekran görüntüsü testi düşse de alınanlar yüklenir.
       - uses: actions/upload-artifact@v4
         if: always() && env.SCREENSHOTS == 'true'

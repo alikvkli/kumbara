@@ -17,18 +17,70 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.quickSuggestions) private var quickSuggestions = true
 
     var body: some View {
+        // Sıra: en sık açılan veriler üstte; ardından bölüm bölüm tercihler; gizlilik ve yedek en altta.
         Form {
             Section {
-                Picker("Değerleme fiyatı", selection: $priceKind) {
-                    ForEach(PriceKind.allCases, id: \.self) { Text($0.label).tag($0) }
+                NavigationLink {
+                    AccountsView()
+                } label: {
+                    Label("Hesaplar", systemImage: "wallet.bifold")
                 }
-                Picker("Maliyet yöntemi", selection: $costMethod) {
+                NavigationLink {
+                    CategoriesView()
+                } label: {
+                    Label("Kategoriler", systemImage: "tag")
+                }
+                NavigationLink {
+                    RecurringRulesView()
+                } label: {
+                    Label("Tekrarlayan işlemler", systemImage: "arrow.triangle.2.circlepath")
+                }
+            } header: {
+                Text("Verilerin")
+            }
+            Section {
+                Picker("Birikimin değeri", selection: $priceKind) {
+                    ForEach(PriceKind.allCases, id: \.self) { Text($0.valueLabel).tag($0) }
+                }
+                Picker("Kâr hesabı", selection: $costMethod) {
                     ForEach(CostMethod.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+                NavigationLink {
+                    PriceAlertsView()
+                } label: {
+                    Text("Fiyat alarmları")
                 }
             } header: {
                 Text("Birikim")
             } footer: {
                 Text("Bozdurma fiyatı, birikimini bugün satsan eline geçecek tutardır; en dürüst değer budur.")
+            }
+            Section {
+                Toggle("Hızlı ekleme önerileri", isOn: $quickSuggestions)
+                Toggle("Akıllı kontrol", isOn: $smartCheck)
+                    .disabled(!SmartReader.isAvailable)
+                #if os(iOS)
+                Toggle("Anında fiş okuma", isOn: $liveScan)
+                    .disabled(!LiveReceiptScanner.isAvailable)
+                #endif
+            } header: {
+                Text("İşlem ekleme ve fiş okuma")
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Öneriler: yeni gider açınca, o gün ve saatte sık harcadığın yerler çıkar. Yalnız bu cihazdaki kayıtlarından; konum kullanılmaz. Bir öneriye uzun basıp \"Bunu önerme\" diyebilirsin.")
+                    if SmartReader.isAvailable {
+                        Text("Akıllı kontrol: fişler, kurallara ek olarak Apple Intelligence ile cihazında bir kez daha okunur; iki sonuç farklıysa uyarı görürsün. Fiş cihazından çıkmaz.")
+                    } else {
+                        Text("Bu cihazda Apple Intelligence kullanılamıyor; fişler yalnızca kurallarla okunur.")
+                    }
+                    #if os(iOS)
+                    if LiveReceiptScanner.isAvailable {
+                        Text("Anında fiş okuma: kamerayı fişe tuttuğunda toplam tutar, fotoğrafı çekmeden ekranda belirir. Yeni bir özellik; okuyamazsa belge kamerasına her zaman geçebilirsin.")
+                    } else {
+                        Text("Bu cihazda anında fiş okuma kullanılamıyor; fişler belge kamerasıyla çekilir.")
+                    }
+                    #endif
+                }
             }
             Section {
                 Toggle("Aylık rapor bildirimi", isOn: $reportNotification)
@@ -37,62 +89,16 @@ struct SettingsView: View {
                         if enabled { Reminders.requestAuthorizationIfNeeded() }
                     }
             } header: {
-                Text("Raporlar")
+                Text("Bildirimler")
             } footer: {
-                Text("Her ayın 1'i sabah, kapanan ayın raporu hazır olunca haber verir. Raporlar Özet › Aylık raporlar bölümünde durur.")
+                Text("Her ayın 1'i sabah, kapanan ayın raporu hazır olunca haber verir. Raporlar Özet › Aylık raporlar bölümünde durur. Bütçe ve fiyat alarmı bildirimleri kendi ekranlarından kurulur.")
             }
-            Section {
-                Toggle("Hızlı ekleme önerileri", isOn: $quickSuggestions)
-            } footer: {
-                Text("Yeni gider açınca, o gün ve saatte sık harcadığın yerler öneri olarak çıkar. Yalnız bu cihazdaki kayıtlarından; konum kullanılmaz. Bir öneriye uzun basıp \"Bunu önerme\" diyebilirsin.")
-            }
-            Section {
-                Toggle("Akıllı kontrol", isOn: $smartCheck)
-                    .disabled(!SmartReader.isAvailable)
-            } header: {
-                Text("Fiş okuma")
-            } footer: {
-                if SmartReader.isAvailable {
-                    Text("Fişler, kurallara ek olarak Apple Intelligence ile cihazında bir kez daha okunur; iki sonuç farklıysa uyarı görürsün. Fiş cihazından çıkmaz.")
-                } else {
-                    Text("Bu cihazda Apple Intelligence kullanılamıyor; fişler yalnızca kurallarla okunur.")
-                }
-            }
-            #if os(iOS)
-            Section {
-                Toggle("Canlı tarama (deneme)", isOn: $liveScan)
-                    .disabled(!LiveReceiptScanner.isAvailable)
-            } footer: {
-                if LiveReceiptScanner.isAvailable {
-                    Text("Kamera açıkken fişin yazısı anında okunur; TOPLAM görününce çekmeden önce söylenir. Belge kamerasına her zaman geçebilirsin.")
-                } else {
-                    Text("Bu cihazda canlı tarama kullanılamıyor; fişler belge kamerasıyla çekilir.")
-                }
-            }
-            #endif
             Section {
                 NavigationLink {
-                    AccountsView()
+                    LockSettingsView()
                 } label: {
-                    Label("Hesaplar", systemImage: "building.columns")
+                    Label("Kilit", systemImage: "lock")
                 }
-                NavigationLink {
-                    CategoriesView()
-                } label: {
-                    Label("Kategoriler", systemImage: "square.grid.2x2")
-                }
-                NavigationLink {
-                    RecurringRulesView()
-                } label: {
-                    Label("Tekrarlayan işlemler", systemImage: "repeat")
-                }
-                NavigationLink {
-                    PriceAlertsView()
-                } label: {
-                    Label("Fiyat alarmları", systemImage: "bell")
-                }
-            }
-            Section {
                 if ICloudSync.isAvailableInBuild {
                     NavigationLink {
                         ICloudSettingsView()
@@ -101,15 +107,12 @@ struct SettingsView: View {
                     }
                 }
                 NavigationLink {
-                    LockSettingsView()
-                } label: {
-                    Label("Kilit", systemImage: "lock")
-                }
-                NavigationLink {
                     DataExchangeView()
                 } label: {
-                    Label("Dışa aktar ve yedekle", systemImage: "arrow.up.arrow.down.square")
+                    Label("Dışa aktar ve yedekle", systemImage: "externaldrive")
                 }
+            } header: {
+                Text("Gizlilik ve yedek")
             }
             #if os(macOS)
             Section {

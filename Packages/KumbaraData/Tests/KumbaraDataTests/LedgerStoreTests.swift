@@ -31,6 +31,9 @@ struct LedgerStoreTests {
         #expect(accounts.map(\.name) == ["Nakit"])
         #expect(accounts.first?.currency == .TRY)
         #expect(try category("market.food").parent?.seedKey == "market")
+        #expect(try category("market.food").resolvedSymbol == "carrot")
+        // İkonu boş alt kategori (kullanıcının eklediği gibi) üst kategorinin ikonunu kullanır.
+        try category("market.food").symbol = ""
         #expect(try category("market.food").resolvedSymbol == "cart")
         #expect(try category("market.food").path == "Market › Gıda")
     }

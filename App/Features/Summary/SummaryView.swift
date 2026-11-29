@@ -1,24 +1,25 @@
+import Charts
 import KumbaraCore
 import KumbaraData
 import SwiftData
 import SwiftUI
 
 /// Aylık özet (REQ-B3, B4; T1.6). Rakam kahramandır; kart yok, sistem listesi (specs/06 §2, §10).
+/// Ekran tek soruya cevap verir: bu ay neredeyim ve bu hafta ne ödeyeceğim. Kartlar, krediler,
+/// borçlar ve abonelikler Ödemeler'de (specs/06 §10).
 struct SummaryView: View {
     @Query(sort: \LedgerTransaction.date, order: .reverse) private var transactions: [LedgerTransaction]
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Environment(AppRouter.self) private var router
-    @State private var selectedMonth: LedgerMonth?
     @Environment(\.modelContext) private var context
     @Query private var budgets: [Budget]
-    @Query(filter: #Predicate<LedgerAccount> { !$0.isArchived }, sort: \LedgerAccount.sortIndex)
-    private var accounts: [LedgerAccount]
     @AppStorage(SettingsKey.reportSeen) private var reportSeen = ""
 
     /// Özet ana para biriminde; diğer para birimleri ayrıca belirtilir (kur desteği M2).
     private let currency = CurrencyCode.TRY
 
+    private var selectedMonth: LedgerMonth? { router.selectedMonth }
     private var month: LedgerMonth { selectedMonth ?? LedgerMonth(containing: .now, calendar: calendar) }
 
     /// Dağılım üst kategoriler üzerinden: alt kategori harcaması üstüne toplanır.
@@ -44,7 +45,7 @@ struct SummaryView: View {
         Group {
             if transactions.isEmpty {
                 ContentUnavailableView {
-                    Label("Henüz işlem yok", systemImage: "square.text.square")
+                    Label("Henüz işlem yok", systemImage: "house")
                 } description: {
                     Text("İlk gelir ya da giderini ekle; aylık özet burada görünecek.")
                 } actions: {
@@ -55,8 +56,12 @@ struct SummaryView: View {
             }
         }
         .navigationTitle("Özet")
-        .navigationDestination(item: Binding(get: { router.reportMonth }, set: { router.reportMonth = $0 })) { month in
+        .navigationDestination(item: router.binding(\.reportMonth)) { month in
             MonthlyReportView(month: month)
+        }
+        // Yaklaşan ödemeler widget'ından (specs/10 §5).
+        .navigationDestination(isPresented: router.binding(\.isPresentingPayments)) {
+            PaymentsView()
         }
     }
 
@@ -93,8 +98,9 @@ struct SummaryView: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 16) {
-                    MonthMenu(month: month, selection: $selectedMonth)
-                    MonthHeader(summary: summary, change: summary.expenseChange(from: previous), isCurrentMonth: allowance != nil)
+                    MonthMenu(month: month, selection: router.binding(\.selectedMonth))
+                    MonthHeader(summary: summary, change: summary.expenseChange(from: previous),
+                                allowance: allowance, hasBudget: overall != nil) { router.show(.budget) }
                 }
                 .padding(.vertical, 4)
                 .listRowBackground(Color.clear)
@@ -106,36 +112,20 @@ struct SummaryView: View {
                 }
             }
 
-            if let allowance {
-                Section {
-                    AllowanceRow(allowance: allowance, hasBudget: overall != nil) { router.show(.budget) }
-                }
-            }
-
-            let cards = accounts.compactMap { account in
-                (try? InstallmentStore(context: context).statement(for: account, calendar: calendar)).map { (account, $0) }
-            }
-            if !cards.isEmpty {
-                Section("Kartlar") {
-                    ForEach(cards, id: \.0.id) { card in
-                        NavigationLink { CardDetailView(account: card.0) } label: {
-                            CardSummaryRow(account: card.0, statement: card.1)
-                        }
-                    }
-                }
+            // Yalnız içinde bulunulan ay: geçmiş bir aya bakarken "bu hafta" anlamsız.
+            if month == LedgerMonth(containing: .now, calendar: calendar) {
+                UpcomingPaymentsSection()
             }
 
             if !summary.expenseByCategory.isEmpty {
                 Section("Harcama dağılımı") {
-                    ForEach(summary.expenseByCategory.prefix(6), id: \.categoryID) { item in
-                        CategoryShareRow(item: item, category: item.categoryID.flatMap { categories[$0] })
-                    }
+                    CategoryBreakdown(items: summary.expenseByCategory, categories: categories, currency: currency)
                 }
             }
 
             Section {
                 // Yalnız gerçekleşmiş kayıtlar: planlanmış gelecek taksitler ve onay bekleyen taslaklar burada değil.
-                ForEach(Array(transactions.filter { $0.status == .posted }.prefix(5))) { transaction in
+                ForEach(Array(transactions.filter { $0.status == .posted }.prefix(3))) { transaction in
                     TransactionRow(transaction: transaction)
                 }
                 Button("Tüm işlemler") { router.show(.ledger) }
@@ -147,24 +137,24 @@ struct SummaryView: View {
                 NavigationLink { ReportsListView() } label: {
                     Label("Aylık raporlar", systemImage: "doc.text.magnifyingglass")
                 }
-                NavigationLink { PeopleView() } label: {
-                    DebtsLinkLabel()
-                }
-                NavigationLink { LoansView() } label: {
-                    LoansLinkLabel()
-                }
             }
         }
     }
 }
 
 /// Ayın özeti: kalan tutar kahraman; altında gelirin ne kadarının harcandığını gösteren tek çubuk ve
-/// iki etiketli sütun (gelir / gider). Satır içi "·" dizileri yerine her rakamın kendi etiketi var.
+/// etiketli sütunlar (gelir / gider / içinde bulunulan ayda günlük hak). Satır içi "·" dizileri yerine her rakamın kendi etiketi var.
 private struct MonthHeader: View {
     let summary: MonthlySummary
     let change: Decimal?
-    let isCurrentMonth: Bool
+    /// Yalnız içinde bulunulan ayda var.
+    let allowance: DailyAllowance?
+    let hasBudget: Bool
+    let openBudget: () -> Void
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var isCurrentMonth: Bool { allowance != nil }
 
     private var spentShare: Double? {
         guard summary.income.amount > 0 else { return nil }
@@ -189,10 +179,28 @@ private struct MonthHeader: View {
                 SpendBar(share: spentShare)
                     .accessibilityLabel(Text("Gelirin \(Decimal(spentShare).formattedPercent(locale: locale, fractionDigits: 0)) kadarı harcandı"))
             }
-            HStack(alignment: .top) {
-                figure(title: "Gelir", value: summary.income, note: nil)
-                figure(title: "Gider", value: summary.expense, note: changeNote)
+            // AX yazı boyutlarında sütunlar alt alta; rakam kesilmez (specs/06 §4).
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 12) { figures }
+            } else {
+                HStack(alignment: .top) { figures }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var figures: some View {
+        figure(title: "Gelir", value: summary.income, note: nil)
+        figure(title: "Gider", value: summary.expense, note: changeNote)
+        if let allowance {
+            // Günlük hak ayrı bir kahraman değil, ayın üçüncü rakamı; dokununca Bütçe.
+            Button(action: openBudget) {
+                figure(title: "Günde", value: allowance.perDay, note: Text("\(allowance.remainingDays) gün kaldı"))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Bugün harcayabileceğin \(allowance.perDay.formatted(locale: locale, fractionDigits: 0)), \(allowance.remainingDays) gün kaldı"))
+            .accessibilityHint(hasBudget ? Text("Bütçene göre. Bütçeyi aç") : Text("Kalan tutara göre. Bütçeyi aç"))
         }
     }
 
@@ -208,6 +216,8 @@ private struct MonthHeader: View {
             Text(verbatim: value.formatted(locale: locale, fractionDigits: 0))
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
+                .foregroundStyle(.primary)
+                .fixedSize()
             if let note { note.font(.footnote).foregroundStyle(.secondary) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -232,53 +242,34 @@ private struct SpendBar: View {
     }
 }
 
-/// "Bugün harcayabileceğin": genel bütçe varsa ondan, yoksa ayın netinden; dokununca Bütçe.
-private struct AllowanceRow: View {
-    let allowance: DailyAllowance
-    let hasBudget: Bool
-    let open: () -> Void
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        Button(action: open) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Bugün harcayabileceğin").font(.subheadline).foregroundStyle(.secondary)
-                    Text(verbatim: allowance.perDay.formatted(locale: locale, fractionDigits: 0))
-                        .font(.title3.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(.primary)
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("\(allowance.remainingDays) gün kaldı").font(.subheadline).foregroundStyle(.secondary)
-                    Text(hasBudget ? "bütçene göre" : "kalan tutara göre").font(.footnote).foregroundStyle(.tertiary)
-                }
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-    }
-}
-
+/// Ay seçici. Seçim sekmeler arasında ortak olduğundan (AppRouter.selectedMonth) geçmiş bir aydayken
+/// yanında "Bu aya dön" durur; içinde bulunulan ay seçilince seçim temizlenir.
 struct MonthMenu: View {
     let month: LedgerMonth
     @Binding var selection: LedgerMonth?
     @Environment(\.calendar) private var calendar
 
+    private var current: LedgerMonth { LedgerMonth(containing: .now, calendar: calendar) }
+
     private var recentMonths: [LedgerMonth] {
-        let current = LedgerMonth(containing: .now, calendar: calendar)
-        return Array(sequence(first: current) { $0.previous }.prefix(12))
+        Array(sequence(first: current) { $0.previous }.prefix(12))
     }
 
     var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            menu
+            if month != current {
+                Spacer()
+                Button("Bu aya dön") { selection = nil }
+                    .font(.subheadline)
+                    .buttonStyle(.borderless)
+            }
+        }
+    }
+
+    private var menu: some View {
         Menu {
-            Picker("Ay", selection: Binding(get: { month }, set: { selection = $0 })) {
+            Picker("Ay", selection: Binding(get: { month }, set: { selection = $0 == current ? nil : $0 })) {
                 ForEach(recentMonths, id: \.self) { item in
                     Text(title(item)).tag(item)
                 }
@@ -298,32 +289,89 @@ struct MonthMenu: View {
     }
 }
 
-private struct CategoryShareRow: View {
-    let item: MonthlySummary.CategoryTotal
-    let category: LedgerCategory?
+/// Harcama dağılımı: tek yığın çubuk (kategori renkleri yalnız burada ve rozette, specs/06 §3) ve en büyük
+/// kalemler. Beşten fazla kategori varsa ilk dördü ve "Diğer" satırı; satır başına ayrı çubuk yok.
+private struct CategoryBreakdown: View {
+    let items: [MonthlySummary.CategoryTotal]
+    let categories: [UUID: LedgerCategory]
+    let currency: CurrencyCode
+
+    private struct Segment: Identifiable {
+        let id: String
+        let share: Double
+        let color: Color
+    }
+
+    private var shown: [MonthlySummary.CategoryTotal] { items.count > 5 ? Array(items.prefix(4)) : items }
+    private var rest: [MonthlySummary.CategoryTotal] { items.count > 5 ? Array(items.dropFirst(4)) : [] }
+
+    private func color(_ item: MonthlySummary.CategoryTotal) -> Color {
+        item.categoryID.flatMap { categories[$0] }?.color.color ?? .secondary
+    }
+
+    private var segments: [Segment] {
+        var result = shown.map { item in
+            Segment(id: item.categoryID?.uuidString ?? "none", share: (item.share as NSDecimalNumber).doubleValue, color: color(item))
+        }
+        if !rest.isEmpty {
+            let share = rest.reduce(Decimal(0)) { $0 + $1.share }
+            result.append(Segment(id: "rest", share: (share as NSDecimalNumber).doubleValue, color: .gray))
+        }
+        return result
+    }
+
+    var body: some View {
+        Chart(segments) { segment in
+            BarMark(x: .value("Pay", segment.share))
+                .foregroundStyle(segment.color)
+        }
+        .chartXScale(domain: 0...max(segments.reduce(0) { $0 + $1.share }, 0.0001))
+        .chartXAxis(.hidden)
+        .chartYAxis(.hidden)
+        .chartLegend(.hidden)
+        .frame(height: 10)
+        .clipShape(Capsule())
+        .padding(.vertical, 4)
+        .accessibilityHidden(true)
+
+        ForEach(shown, id: \.categoryID) { item in
+            let category = item.categoryID.flatMap { categories[$0] }
+            ShareRow(total: item.total, share: item.share) {
+                CategoryBadge(systemImage: category?.resolvedSymbol ?? "circle.dashed", color: color(item))
+            } title: {
+                if let category { Text(verbatim: category.name) } else { Text("Kategorisiz") }
+            }
+        }
+        if !rest.isEmpty {
+            let total = rest.reduce(Decimal(0)) { $0 + $1.total.amount }
+            let share = rest.reduce(Decimal(0)) { $0 + $1.share }
+            ShareRow(total: Money(total, currency), share: share) {
+                CategoryBadge(systemImage: "ellipsis.circle", color: .gray)
+            } title: {
+                Text("Diğer \(rest.count) kategori")
+            }
+        }
+    }
+}
+
+private struct ShareRow<Badge: View, Title: View>: View {
+    let total: Money
+    let share: Decimal
+    @ViewBuilder let badge: Badge
+    @ViewBuilder let title: Title
     @Environment(\.locale) private var locale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                CategoryBadge(systemImage: category?.resolvedSymbol ?? "circle.dashed",
-                              color: category?.color.color ?? .secondary)
-                if let category {
-                    Text(verbatim: category.name)
-                } else {
-                    Text("Kategorisiz")
-                }
-                Spacer()
-                Text(verbatim: item.total.formatted(locale: locale))
-                    .monospacedDigit()
-                Text(verbatim: item.share.formattedPercent(locale: locale, fractionDigits: 0))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .frame(minWidth: 44, alignment: .trailing)
-            }
-            ProgressView(value: (item.share as NSDecimalNumber).doubleValue)
-                .tint(category?.color.color ?? .secondary)
-                .accessibilityHidden(true)
+        HStack {
+            badge
+            title
+            Spacer()
+            Text(verbatim: total.formatted(locale: locale))
+                .monospacedDigit()
+            Text(verbatim: share.formattedPercent(locale: locale, fractionDigits: 0))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 44, alignment: .trailing)
         }
         .accessibilityElement(children: .combine)
     }

@@ -99,9 +99,11 @@ final class ScreenshotTests: XCTestCase {
         Thread.sleep(forTimeInterval: 3) // canlı fiyatlar gelsin
         try shot("5-birikim")
 
-        // Hedefler grafiğin altında: kaydır, hedefleri çek; varlıklar onların altında.
-        app.swipeUp()
-        try shot("5b-hedefler")
+        // Varlıklar grafiğin altında, hedefler onların altında (specs/06 §10).
+        let goals = app.staticTexts["Hedefler"].firstMatch
+        if reveal(goals) {
+            try shot("5b-hedefler")
+        }
         // Birikim planı (specs/10 §7)
         let planRow = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Her ayın")).firstMatch
         if reveal(planRow) {
@@ -166,22 +168,6 @@ final class ScreenshotTests: XCTestCase {
                 try shot("11-butce-ekle")
                 app.buttons["Vazgeç"].firstMatch.tap()
             }
-            // Ödeme takvimi (specs/10 §5)
-            let paymentCalendar = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Ödeme takvimi")).firstMatch
-            if reveal(paymentCalendar) {
-                paymentCalendar.tap()
-                Thread.sleep(forTimeInterval: 1)
-                try shot("20-odeme-takvimi")
-                app.navigationBars.buttons.firstMatch.tap()
-            }
-            // Abonelikler (specs/10 §2)
-            let subscriptions = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Abonelikler")).firstMatch
-            if reveal(subscriptions) {
-                subscriptions.tap()
-                Thread.sleep(forTimeInterval: 1)
-                try shot("17-abonelikler")
-                app.navigationBars.buttons.firstMatch.tap()
-            }
             // Alabilir miyim? (specs/10 §3)
             let purchase = app.buttons["Alabilir miyim?"].firstMatch
             if reveal(purchase) {
@@ -194,11 +180,77 @@ final class ScreenshotTests: XCTestCase {
                 }
                 app.buttons["Kapat"].firstMatch.tap()
             }
+            app.swipeDown()
+            app.swipeDown()
+        }
+
+        tapTab("Özet")
+        // Ödemeler (specs/06 §10, specs/10 §5): kartlar, krediler, alacak/borç, abonelikler, kira, takvim.
+        // Ödemeler'in altındaki ekranlarda `containing` (tüm alt öğeleri tarayan) sorgu ağaç büyükken
+        // "Timed out while evaluating UI query" ile düşüyordu; satır etiketine doğrudan `matching`.
+        let payments = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ödemeler")).firstMatch
+        if reveal(payments) {
+            payments.tap()
+            Thread.sleep(forTimeInterval: 1)
+            try shot("20-odemeler")
+            let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Kredi kartı")).firstMatch
+            if reveal(card) {
+                card.tap()
+                Thread.sleep(forTimeInterval: 1)
+                try shot("13-kart")
+                // Asgari ödersen (specs/11)
+                let interest = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Asgari ödersen")).firstMatch
+                if reveal(interest) {
+                    interest.tap()
+                    Thread.sleep(forTimeInterval: 1)
+                    try shot("25-kart-faiz")
+                    app.navigationBars.buttons.firstMatch.tap()
+                }
+                app.navigationBars.buttons.firstMatch.tap()
+            }
+            // Alacak ve borçlar (specs/10 §4)
+            let debts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Alacak ve borçlar")).firstMatch
+            if reveal(debts) {
+                debts.tap()
+                Thread.sleep(forTimeInterval: 1)
+                try shot("23-alacak-borc")
+                let ayse = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ayşe")).firstMatch
+                if ayse.waitForExistence(timeout: 2) {
+                    ayse.tap()
+                    Thread.sleep(forTimeInterval: 1)
+                    try shot("24-kisi")
+                    app.navigationBars.buttons.firstMatch.tap()
+                }
+                app.navigationBars.buttons.firstMatch.tap()
+            }
+            // Krediler (specs/13)
+            let loans = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Krediler")).firstMatch
+            if reveal(loans) {
+                loans.tap()
+                Thread.sleep(forTimeInterval: 1)
+                try shot("27-krediler")
+                let loan = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "İhtiyaç kredisi")).firstMatch
+                if loan.waitForExistence(timeout: 2) {
+                    loan.tap()
+                    Thread.sleep(forTimeInterval: 1)
+                    try shot("28-kredi")
+                    app.navigationBars.buttons.firstMatch.tap()
+                }
+                app.navigationBars.buttons.firstMatch.tap()
+            }
+            // Abonelikler (specs/10 §2)
+            let subscriptions = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Abonelikler")).firstMatch
+            if reveal(subscriptions) {
+                subscriptions.tap()
+                Thread.sleep(forTimeInterval: 1)
+                try shot("17-abonelikler")
+                app.navigationBars.buttons.firstMatch.tap()
+            }
             // Kira artışı (specs/12)
-            let rent = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Kira artışı")).firstMatch
+            let rent = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Kira artışı")).firstMatch
             if reveal(rent) {
                 rent.tap()
-                let contract = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Ev kirası")).firstMatch
+                let contract = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ev kirası")).firstMatch
                 if contract.waitForExistence(timeout: 3) {
                     contract.tap()
                     Thread.sleep(forTimeInterval: 1)
@@ -207,24 +259,9 @@ final class ScreenshotTests: XCTestCase {
                 }
                 app.navigationBars.buttons.firstMatch.tap()
             }
-            app.swipeDown()
-            app.swipeDown()
-        }
-
-        tapTab("Özet")
-        let card = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Kredi kartı")).firstMatch
-        if reveal(card) {
-            card.tap()
-            Thread.sleep(forTimeInterval: 1)
-            try shot("13-kart")
-            // Asgari ödersen (specs/11)
-            let interest = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Asgari ödersen")).firstMatch
-            if reveal(interest) {
-                interest.tap()
-                Thread.sleep(forTimeInterval: 1)
-                try shot("25-kart-faiz")
-                app.navigationBars.buttons.firstMatch.tap()
-            }
+            // Ay ızgarası kaynakların altında.
+            app.swipeUp()
+            try shot("20-odeme-takvimi")
             app.navigationBars.buttons.firstMatch.tap()
             app.swipeDown()
             app.swipeDown()
@@ -257,41 +294,21 @@ final class ScreenshotTests: XCTestCase {
             app.swipeDown()
             app.swipeDown()
         }
-        // Alacak ve borçlar (specs/10 §4)
-        let debts = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Alacak ve borçlar")).firstMatch
-        if reveal(debts) {
-            debts.tap()
+        // Arama: token önerileri ve sonuç özeti (specs/06 §10).
+        let searchTab = app.tabBars.buttons["Ara"].firstMatch
+        if searchTab.waitForExistence(timeout: 3), searchTab.isHittable {
+            searchTab.tap()
             Thread.sleep(forTimeInterval: 1)
-            try shot("23-alacak-borc")
-            let ayse = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Ayşe")).firstMatch
-            if ayse.waitForExistence(timeout: 2) {
-                ayse.tap()
+            try shot("29-arama-bos")
+            let field = app.searchFields.firstMatch
+            if field.waitForExistence(timeout: 3) {
+                field.tap()
+                app.typeText("Mig")
                 Thread.sleep(forTimeInterval: 1)
-                try shot("24-kisi")
-                app.navigationBars.buttons.firstMatch.tap()
+                try shot("29b-arama-sonuc")
+                app.buttons["Vazgeç"].firstMatch.tap()
             }
-            app.navigationBars.buttons.firstMatch.tap()
-            app.swipeDown()
-            app.swipeDown()
-            app.swipeDown()
-        }
-        // Krediler (specs/13)
-        let loans = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Krediler")).firstMatch
-        if reveal(loans) {
-            loans.tap()
-            Thread.sleep(forTimeInterval: 1)
-            try shot("27-krediler")
-            let loan = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "İhtiyaç kredisi")).firstMatch
-            if loan.waitForExistence(timeout: 2) {
-                loan.tap()
-                Thread.sleep(forTimeInterval: 1)
-                try shot("28-kredi")
-                app.navigationBars.buttons.firstMatch.tap()
-            }
-            app.navigationBars.buttons.firstMatch.tap()
-            app.swipeDown()
-            app.swipeDown()
-            app.swipeDown()
+            tapTab("Özet")
         }
         app.buttons["Ayarlar"].firstMatch.tap()
         if app.buttons["Hesaplar"].firstMatch.waitForExistence(timeout: 3) {
@@ -309,5 +326,48 @@ final class ScreenshotTests: XCTestCase {
             accounts.tap()
             try shot("8-hesaplar")
         }
+    }
+
+    /// İlk açılış kurulumu (specs/06 §10 "Başlarken"): boş ve doldurulmuş hali. Örnek veri yüklenmez;
+    /// kurulum UI testlerinde kapalı olduğundan `-show-setup` ile açtırılır.
+    @MainActor
+    func testCaptureSetup() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let directory = environment["SCREENSHOT_DIR"] else {
+            throw XCTSkip("SCREENSHOT_DIR verilmedi")
+        }
+        let suffix = environment["SCREENSHOT_SUFFIX"] ?? "light"
+        let output = URL(fileURLWithPath: directory)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing", "-show-setup", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
+        app.launch()
+
+        func shot(_ name: String) throws {
+            Thread.sleep(forTimeInterval: 1.0)
+            let data = XCUIScreen.main.screenshot().pngRepresentation
+            try data.write(to: output.appendingPathComponent("ios-\(name)-\(suffix).png"))
+        }
+
+        XCTAssertTrue(app.buttons["setup.start"].waitForExistence(timeout: 10))
+        try shot("30-baslarken")
+
+        /// Anahtarın kendisine dokun (satırın ortasına dokunmak her sürümde açmıyor).
+        func turnOn(_ title: String) {
+            let toggle = app.switches[title].firstMatch
+            guard toggle.waitForExistence(timeout: 3) else { return }
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
+        turnOn("Banka hesabım var")
+        turnOn("Kredi kartım var")
+        let salary = app.textFields["Aylık net maaş"].firstMatch
+        if salary.waitForExistence(timeout: 2) {
+            if !salary.isHittable { app.swipeUp() }
+            salary.tap()
+            app.typeText("85000")
+        }
+        try shot("30b-baslarken-dolu")
+        app.buttons["Atla"].firstMatch.tap()
     }
 }
