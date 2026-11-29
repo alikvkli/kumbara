@@ -90,24 +90,20 @@ struct PortfolioView: View {
                     QuoteProvenance(quote: newest, priceKind: priceKind,
                                     freshness: newest.map { Freshness.evaluate(asOf: $0.asOf, now: .now, calendar: .current) },
                                     isOffline: board.isOffline)
-                    if let usdBenchmark, usdBenchmark > 0, total > 0 {
-                        Text("USD'de tutsaydın \(Money(usdBenchmark, .TRY).formatted(locale: locale, fractionDigits: 0)) · fark \(Money(total - usdBenchmark, .TRY).formatted(locale: locale, sign: .always, fractionDigits: 0))")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    if realized != 0 {
-                        Text("Gerçekleşen kâr/zarar \(Money(realized, .TRY).formatted(locale: locale, sign: .always))")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    if unpricedCount > 0 {
-                        Text("\(unpricedCount) varlığın fiyatı henüz yok; toplama dahil değil.")
-                            .font(.footnote)
-                            .foregroundStyle(.orange)
-                    }
+                    // Dipnot satırları yerine etiketli sütunlar, Özet'teki Gelir · Gider · Günde ile aynı dil.
+                    PortfolioFigures(cost: cost,
+                                     usdDifference: usdBenchmark.flatMap { $0 > 0 && total > 0 ? total - $0 : nil },
+                                     usdBenchmark: usdBenchmark,
+                                     realized: realized)
+                        .padding(.top, 8)
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+            } footer: {
+                if unpricedCount > 0 {
+                    Text("\(unpricedCount) varlığın fiyatı henüz yok; toplama dahil değil.")
+                        .foregroundStyle(.orange)
+                }
             }
 
             Section {
@@ -119,9 +115,6 @@ struct PortfolioView: View {
                 .labelsHidden()
             }
 
-            GoalsSection()
-            PlansSection()
-
             Section("Varlıklar") {
                 ForEach(rows) { row in
                     NavigationLink(value: row.position.asset) {
@@ -130,6 +123,10 @@ struct PortfolioView: View {
                     }
                 }
             }
+
+            // Varlıklar ekranın asıl içeriği; hedef ve planlar onların, kapananlar en altta.
+            GoalsSection()
+            PlansSection()
 
             if !closed.isEmpty {
                 Section("Kapanan") {
@@ -152,6 +149,59 @@ struct PortfolioView: View {
             }
         }
         .refreshable { await board.refresh() }
+    }
+}
+
+/// Kahraman sayının altındaki üç rakam: yatırdığın, dolara göre fark, gerçekleşen kâr/zarar.
+/// Olmayan rakam sütun açmaz. AX boyutlarında sütunlar alt alta (specs/06 §4).
+private struct PortfolioFigures: View {
+    let cost: Decimal
+    let usdDifference: Decimal?
+    let usdBenchmark: Decimal?
+    let realized: Decimal
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 12) { figures }
+        } else {
+            HStack(alignment: .top) { figures }
+        }
+    }
+
+    @ViewBuilder
+    private var figures: some View {
+        if cost > 0 {
+            figure("Yatırdığın", amount: cost, signed: false)
+        }
+        if let usdDifference, let usdBenchmark {
+            figure("Dolara göre", amount: usdDifference, signed: true)
+                .accessibilityLabel(Text("Dolar tutsaydın \(money(usdBenchmark)) olurdu; fark \(money(usdDifference, sign: .always))"))
+        }
+        if realized != 0 {
+            figure("Gerçekleşen", amount: realized, signed: true)
+        }
+    }
+
+    private func money(_ value: Decimal, sign: SignDisplay = .automatic) -> String {
+        Money(value, .TRY).formatted(locale: locale, sign: sign, fractionDigits: 0)
+    }
+
+    /// İşaretli rakam: ▲/▼ + renk; renk tek başına anlam taşımaz (REQ-X7).
+    private func figure(_ title: LocalizedStringKey, amount: Decimal, signed: Bool) -> some View {
+        let arrow = !signed ? "" : (amount > 0 ? "▲ " : (amount < 0 ? "▼ " : ""))
+        let color: Color = !signed || amount == 0 ? .primary : (amount > 0 ? .green : .red)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.subheadline).foregroundStyle(.secondary)
+            Text(verbatim: arrow + money(signed ? abs(amount) : amount))
+                .font(.body.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(color)
+                .fixedSize()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 

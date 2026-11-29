@@ -265,9 +265,11 @@ ONAY BEKLİYOR      vadesi gelmiş tekrarlar
 ```
 ┌──────────────────────────────────┐
 │ Birikim                  ( + )   │
-│ ₺412.870                ▲ %18,2  │
+│ ₺412.870                         │ ← kahraman sayı
+│ ▲ ₺63.420  +%18,20               │ ← gerçekleşmemiş kâr/zarar
 │ Bozdurma · 5 dk önce             │
-│ USD'ye göre ▲ %4,1 · TÜFE ▼ %2,3 │
+│ Yatırdığın  Dolara göre  Gerçekleşen│ ← etiketli sütunlar (Özet'le aynı dil);
+│ 349.450     ▲ 12.400     +3.200  │   olmayan rakam sütun açmaz
 │ [1A][3A][1Y][Tümü]               │ ← segmented Picker
 │ ╱╲__╱‾‾╲_╱‾‾‾ (Swift Charts)      │
 │                                  │
@@ -279,6 +281,10 @@ ONAY BEKLİYOR      vadesi gelmiş tekrarlar
 │   ort. 41,20 · şimdi 50,77       │
 └──────────────────────────────────┘
 ```
+- Bölüm sırası: kahraman · grafik · **Varlıklar** · Hedefler · Birikim planları · Kapanan.
+  Varlıklar ekranın asıl içeriğidir; hedef ve planlar onu aşağı itmez.
+- Kahraman bölgede dipnot dizisi yok: "USD'de tutsaydın…", "Gerçekleşen…" gibi cümleler
+  sütun olur; "fiyatı yok" uyarısı bölüm dipnotudur.
 
 **Fiş onayı**
 ```

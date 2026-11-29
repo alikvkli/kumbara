@@ -99,9 +99,11 @@ final class ScreenshotTests: XCTestCase {
         Thread.sleep(forTimeInterval: 3) // canlı fiyatlar gelsin
         try shot("5-birikim")
 
-        // Hedefler grafiğin altında: kaydır, hedefleri çek; varlıklar onların altında.
-        app.swipeUp()
-        try shot("5b-hedefler")
+        // Varlıklar grafiğin altında, hedefler onların altında (specs/06 §10).
+        let goals = app.staticTexts["Hedefler"].firstMatch
+        if reveal(goals) {
+            try shot("5b-hedefler")
+        }
         // Birikim planı (specs/10 §7)
         let planRow = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Her ayın")).firstMatch
         if reveal(planRow) {
