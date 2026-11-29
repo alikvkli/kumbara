@@ -73,6 +73,7 @@ struct KumbaraApp: App {
                 StoreRecoveryView(detail: storeFailure)
             } else {
             RootView()
+                .modifier(SetupGate())
                 .modifier(CaptureEntry())
                 .modifier(AppLockGate())
                 .environment(lock)

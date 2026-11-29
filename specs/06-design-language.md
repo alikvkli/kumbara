@@ -288,6 +288,23 @@ ONAY BEKLİYOR      vadesi gelmiş tekrarlar
 - Kahraman bölgede dipnot dizisi yok: "USD'de tutsaydın…", "Gerçekleşen…" gibi cümleler
   sütun olur; "fiyatı yok" uyarısı bölüm dipnotudur.
 
+**Başlarken** (ilk açılış; yalnız hiç işlem yokken ve tek "Nakit" hesabı varken, bir kez)
+```
+Başlarken                    Atla · [Başla]
+HESAPLARIN   [ ] Banka hesabım var → ad, şu anki bakiye
+             [ ] Kredi kartım var  → ad, kesim günü, son ödeme günü, limit
+GELİR        Aylık net maaş (isteğe bağlı) → maaş günü
+```
+- Tek sade `Form`; illüstrasyon, selamlama, adım sayacı yok (§9). Her alan isteğe bağlı,
+  "Atla" hiçbir şey oluşturmaz. Maaş aylık tekrarlayan gelir kuralı olur (onaylı taslak, C5).
+- Güncellemeyle gelen (kaydı olan) kullanıcıya, iCloud açıkken ve UI testlerinde gösterilmez.
+
+**Arama**
+- Metin + token'lar: kategori (üst kategori alt kategorileri kapsar), hesap, dönem (Bu ay /
+  Geçen ay / Son 3 ay); her türden bir token. Öneriler yazarken alanın altında.
+- Boşken: son 5 arama (yalnız cihazda) ve son 3 ayın sık kategorileri.
+- Sonuçların başında "N işlem · net ₺X"; dövizli kayıtlar toplama girmez, sayısı yazılır.
+
 **Fiş onayı**
 ```
 ┌──────────────────────────────────┐

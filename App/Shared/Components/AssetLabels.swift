@@ -166,6 +166,10 @@ enum SettingsKey {
     static let reportSeen = "report.seen"
     /// Hızlı ekleme önerileri (specs/10 §6); varsayılan açık.
     static let quickSuggestions = "editor.suggestions"
+    /// Arama sekmesinin son 5 araması, satır satır; yalnız bu cihazda.
+    static let recentSearches = "search.recent"
+    /// İlk açılış kurulumu tamamlandı ya da atlandı.
+    static let setupDone = "setup.done"
 }
 
 /// "Bozdurma · 5 dk önce" ve tazelik uyarısı (C4, C6, specs/06 §2.4). Sağlayıcı adı gösterilmez.

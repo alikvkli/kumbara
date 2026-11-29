@@ -292,6 +292,22 @@ final class ScreenshotTests: XCTestCase {
             app.swipeDown()
             app.swipeDown()
         }
+        // Arama: token önerileri ve sonuç özeti (specs/06 §10).
+        let searchTab = app.tabBars.buttons["Ara"].firstMatch
+        if searchTab.waitForExistence(timeout: 3), searchTab.isHittable {
+            searchTab.tap()
+            Thread.sleep(forTimeInterval: 1)
+            try shot("29-arama-bos")
+            let field = app.searchFields.firstMatch
+            if field.waitForExistence(timeout: 3) {
+                field.tap()
+                app.typeText("Mig")
+                Thread.sleep(forTimeInterval: 1)
+                try shot("29b-arama-sonuc")
+                app.buttons["Vazgeç"].firstMatch.tap()
+            }
+            tapTab("Özet")
+        }
         app.buttons["Ayarlar"].firstMatch.tap()
         if app.buttons["Hesaplar"].firstMatch.waitForExistence(timeout: 3) {
             try shot("15-ayarlar")

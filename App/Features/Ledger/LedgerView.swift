@@ -82,6 +82,8 @@ private struct FilterMenu: View {
 struct TransactionList: View {
     let transactions: [LedgerTransaction]
     var pending: [LedgerTransaction] = []
+    /// Arama sonuçlarının başında "N işlem · net ₺X".
+    var summary: Text? = nil
     @Environment(\.modelContext) private var context
     @Environment(\.calendar) private var calendar
     @State private var editing: LedgerTransaction?
@@ -89,6 +91,14 @@ struct TransactionList: View {
 
     var body: some View {
         List {
+            if let summary {
+                Section {
+                    summary
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+            }
             if !pending.isEmpty {
                 Section {
                     ForEach(pending) { draft in
