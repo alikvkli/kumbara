@@ -49,15 +49,17 @@ struct SetupView: View {
                     Toggle("Kredi kartım var", isOn: $hasCard.animation())
                     if hasCard {
                         textField("Kart adı", text: $cardName)
-                        Picker("Ekstre kesim günü", selection: $statementDay) {
+                        Picker("Ekstre kesim günü", selection: $statementDay.animation()) {
                             Text("Belirtilmedi").tag(Int?.none)
                             ForEach(1...31, id: \.self) { Text(verbatim: "\($0)").tag(Int?.some($0)) }
                         }
-                        Picker("Son ödeme günü", selection: $paymentDueDay) {
-                            Text("Kesimden 10 gün sonra").tag(Int?.none)
-                            ForEach(1...31, id: \.self) { Text(verbatim: "\($0)").tag(Int?.some($0)) }
+                        // Kesim günü yokken pasif seçici iki satıra taşıp kafa karıştırıyordu; seçilince çıkar.
+                        if statementDay != nil {
+                            Picker("Son ödeme günü", selection: $paymentDueDay) {
+                                Text("Kesimden 10 gün sonra").tag(Int?.none)
+                                ForEach(1...31, id: \.self) { Text(verbatim: "\($0)").tag(Int?.some($0)) }
+                            }
                         }
-                        .disabled(statementDay == nil)
                         amountField("Kart limiti", text: $cardLimit, prompt: String(localized: "İsteğe bağlı"))
                     }
                 } footer: {

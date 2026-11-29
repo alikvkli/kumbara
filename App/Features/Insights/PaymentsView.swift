@@ -171,23 +171,39 @@ private struct MonthGrid: View {
                     .disabled(month >= LedgerMonth(containing: .now, calendar: calendar).next.next)
             }
             .buttonStyle(.borderless)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 6) {
-                ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
-                    Text(verbatim: symbol).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            // Tembel olmayan Grid: List satırı içindeki LazyVGrid, bu ekrandan bir sayfaya geçilirken
+            // yerleşim döngüsüne girip uygulamayı kilitliyordu (kart ayrıntısı açılmıyordu). 42 hücre
+            // için tembel yükleme gereksiz.
+            Grid(horizontalSpacing: 4, verticalSpacing: 6) {
+                GridRow {
+                    ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                        Text(verbatim: symbol).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
-                ForEach(Array(days.enumerated()), id: \.offset) { _, day in
-                    if let day {
-                        let dayItems = byDay[day] ?? []
-                        DayCell(day: day, items: dayItems, isToday: day == today, isPast: day < today,
-                                isSelected: selectedDay == day, isLarge: large.contains(day))
-                            .onTapGesture { selectedDay = selectedDay == day ? nil : day }
-                    } else {
-                        Color.clear.frame(height: 46)
+                ForEach(Array(weeks(days).enumerated()), id: \.offset) { _, week in
+                    GridRow {
+                        ForEach(Array(week.enumerated()), id: \.offset) { _, day in
+                            if let day {
+                                let dayItems = byDay[day] ?? []
+                                DayCell(day: day, items: dayItems, isToday: day == today, isPast: day < today,
+                                        isSelected: selectedDay == day, isLarge: large.contains(day))
+                                    .onTapGesture { selectedDay = selectedDay == day ? nil : day }
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity, minHeight: 46)
+                            }
+                        }
                     }
                 }
             }
         }
         .padding(.vertical, 4)
+    }
+
+    /// Günleri 7'li haftalara böler; son hafta boşlukla tamamlanır.
+    private func weeks(_ days: [Date?]) -> [[Date?]] {
+        let padded = days + Array(repeating: nil, count: (7 - days.count % 7) % 7)
+        return stride(from: 0, to: padded.count, by: 7).map { Array(padded[$0..<$0 + 7]) }
     }
 
     /// Görünen ayın en büyük (en çok 3) ödeme günü; ₺1.000 altı sayılmaz.
