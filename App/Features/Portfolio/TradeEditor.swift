@@ -72,23 +72,22 @@ struct TradeEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Yön", selection: $side) {
-                        Text("Aldım").tag(Trade.Side.buy)
-                        Text("Sattım").tag(Trade.Side.sell)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-
+                    #if os(macOS)
+                    sidePicker
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                    #endif
                     NavigationLink {
                         AssetPicker(selection: $asset)
                     } label: {
                         LabeledContent("Varlık") {
                             if let asset {
-                                Label {
-                                    Text(verbatim: asset.displayName(customName: customName(asset)))
-                                } icon: {
+                                // `Label` değil: form satırında dikeyde büyüyüp satırı şişiriyordu.
+                                HStack(spacing: 8) {
                                     AssetBadge(asset: asset)
+                                    Text(verbatim: asset.displayName(customName: customName(asset)))
                                 }
+                                .fixedSize(horizontal: false, vertical: true)
                             } else {
                                 Text("Seç")
                             }
@@ -145,9 +144,11 @@ struct TradeEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle(editing == nil ? (side == .buy ? "Alım" : "Satım") : "İşlemi düzenle")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarTitleMenu { sidePicker }
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -182,9 +183,23 @@ struct TradeEditor: View {
         #endif
     }
 
+    /// Yön seçimi: iOS'ta başlık menüsünde ("Alım ⌄", specs/06 §6.2), macOS'ta formda segment.
+    private var sidePicker: some View {
+        Picker("Yön", selection: $side) {
+            Text("Aldım").tag(Trade.Side.buy)
+            Text("Sattım").tag(Trade.Side.sell)
+        }
+    }
+
     private func field(_ title: LocalizedStringKey, text: Binding<String>, suffix: String, focus field: Field) -> some View {
         HStack {
-            TextField(title, text: text)
+            // Ad hep görünür: yalnız yer tutucu olunca dolu alanın ne olduğu anlaşılmıyordu.
+            Text(title)
+            AmountField(title, text: text, prompt: Text(verbatim: "0"))
+                .labelsHidden()
+                .accessibilityLabel(Text(title))
+                .accessibilityIdentifier("trade.\(field)")
+                .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 .focused($focus, equals: field)
                 #if os(iOS)
@@ -229,14 +244,8 @@ struct TradeEditor: View {
         }
     }
 
-    /// Gruplama ayırıcısı olmadan yerel biçim (düzenlenebilir metin).
-    private func plain(_ value: Decimal) -> String {
-        var text = value.formattedNumber(locale: locale, fractionDigits: 0...8)
-        if let grouping = locale.groupingSeparator, !grouping.isEmpty {
-            text = text.replacingOccurrences(of: grouping, with: "")
-        }
-        return text
-    }
+    /// Düzenlenebilir metin ("41.114").
+    private func plain(_ value: Decimal) -> String { AmountInput(locale: locale).text(value, fractionDigits: 0...8) }
 
     private func apply(_ preset: Preset) {
         goalID = preset.goalID
@@ -363,7 +372,7 @@ struct CustomAssetEditor: View {
             Form {
                 TextField("Ad", text: $name, prompt: Text("Örn. AFT fonu"))
                 HStack {
-                    TextField("Güncel birim fiyat", text: $priceText)
+                    AmountField("Güncel birim fiyat", text: $priceText)
                         .monospacedDigit()
                         #if os(iOS)
                         .keyboardType(.decimalPad)
@@ -372,6 +381,7 @@ struct CustomAssetEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle(asset == nil ? "Diğer varlık" : "Fiyatı güncelle")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -389,7 +399,7 @@ struct CustomAssetEditor: View {
                 didLoad = true
                 name = asset.name
                 if let price = asset.manualPrice {
-                    priceText = price.formattedNumber(locale: locale, fractionDigits: 0...8)
+                    priceText = AmountInput(locale: locale).text(price, fractionDigits: 0...8)
                 }
             }
         }

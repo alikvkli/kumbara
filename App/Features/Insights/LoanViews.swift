@@ -517,6 +517,7 @@ struct LoanEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle(editing == nil ? "Kredi ekle" : "Krediyi düzenle")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -541,7 +542,7 @@ struct LoanEditor: View {
     }
 
     private func amountField(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
-        TextField(title, text: text)
+        AmountField(title, text: text)
             .monospacedDigit()
             #if os(iOS)
             .keyboardType(.decimalPad)
@@ -551,8 +552,7 @@ struct LoanEditor: View {
     private func money(_ value: Decimal) -> String { Money(value, .TRY).formatted(locale: locale) }
 
     private func plain(_ value: Decimal, digits: ClosedRange<Int>) -> String {
-        value.formattedNumber(locale: locale, fractionDigits: digits)
-            .replacingOccurrences(of: locale.groupingSeparator ?? "", with: "")
+        AmountInput(locale: locale).text(value, fractionDigits: digits)
     }
 
     private func suggestPaid() {

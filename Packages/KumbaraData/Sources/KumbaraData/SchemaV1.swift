@@ -34,6 +34,10 @@ public enum SchemaV1: VersionedSchema {
         public var isArchived: Bool = false
         public var sortIndex: Int = 0
         public var createdAt: Date = Date.now
+        /// İlk açılışta oluşturulan hesabın anahtarı; kullanıcının açtığı hesapta `nil`.
+        public var seedKey: String?
+        /// Başka cihazın aynı tohum hesabıyla birleştiyse onun kimliği; gizlidir (specs/09 §1.1).
+        public var mergedIntoID: UUID?
 
         @Relationship(deleteRule: .nullify, inverse: \LedgerTransaction.account)
         public var transactions: [LedgerTransaction]? = []
@@ -66,6 +70,11 @@ public enum SchemaV1: VersionedSchema {
         var colorRaw: String = CategoryColor.gray.rawValue
         public var sortIndex: Int = 0
         public var isArchived: Bool = false
+
+        /// Tohumlanma anı (birleşmede en eski asıldır); eski depolarda `nil` = en eski.
+        public var seededAt: Date?
+        /// Başka cihazın aynı tohum kategorisiyle birleştiyse onun kimliği; gizlidir (specs/09 §1.1).
+        public var mergedIntoID: UUID?
 
         public var parent: LedgerCategory?
 

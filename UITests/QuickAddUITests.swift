@@ -29,7 +29,9 @@ final class QuickAddUITests: XCTestCase {
         // Klavyeden yazmak dokunuş sayılmaz: alan zaten odakta.
         app.typeText("250")
         // Yazılanın tutar alanına ulaştığını doğrula (klavye araç çubuğu odağı çalmamalı).
-        XCTAssertEqual(amount.value as? String, "250")
+        // Erişilebilirlik değeri tuştan biraz sonra güncellenir; kaybolan rakam beklemekle geri gelmez.
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "250"), object: amount)
+        XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 4), .completed, "Görünen: \(String(describing: amount.value))")
 
         // Dokunuş 2: Kaydet
         let save = app.buttons["editor.save"]

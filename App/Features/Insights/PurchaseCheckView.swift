@@ -27,7 +27,7 @@ struct PurchaseCheckView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Tutar", text: $amountText, prompt: Text(verbatim: "12.000"))
+                    AmountField("Tutar", text: $amountText, prompt: Text(verbatim: "12.000"))
                         .font(.title2.weight(.semibold))
                         .monospacedDigit()
                         .focused($amountFocused)
@@ -50,6 +50,7 @@ struct PurchaseCheckView: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle("Alabilir miyim?")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

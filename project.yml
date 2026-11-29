@@ -16,7 +16,7 @@ settings:
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
-    DEVELOPMENT_TEAM: ""                 # TODO(Q10): Apple Developer Team ID — README › "iCloud eşitlemeyi açma"
+    DEVELOPMENT_TEAM: Y4R9S37845          # ücretli ekip (Q10)
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
 
@@ -59,19 +59,20 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.alikvkli.kumbara
             CFBundleURLSchemes: [kumbara]
-    entitlements:
-      path: Config/Kumbara.entitlements
-      properties:
-        # Paylaş uzantısıyla ortak gelen kutusu (specs/05 §4). İmzalı derleme Team ID ister (Q10).
-        com.apple.security.application-groups: [group.com.alikvkli.kumbara]
     scheme:
       testTargets:
         - KumbaraUITests
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.alikvkli.kumbara
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ICLOUD"
+        # App Group (specs/05 §4) + CloudKit + push. `entitlements:` anahtarı kullanılmaz: XcodeGen dosyayı
+        # yeniden yazıp boşaltır. Push anahtarının adı macOS'ta farklıdır; bu yüzden iki dosya.
+        CODE_SIGN_ENTITLEMENTS: Config/Kumbara-iCloud.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Kumbara-iCloud-macOS.entitlements
         PRODUCT_NAME: Kumbara
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO   # yalnız sistemin HTTPS'i
         INFOPLIST_KEY_CFBundleDisplayName: Kumbara
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.finance
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Kumbara'nın kilidini Face ID ile açmak için."

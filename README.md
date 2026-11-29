@@ -36,19 +36,15 @@ open Kumbara.xcodeproj
 swift test --package-path Packages/KumbaraCore
 ```
 
-### iCloud eşitlemeyi açma (Team ID gelince)
+### iCloud eşitleme ve imzalama
 
-Eşitleme kodu hazırdır ama varsayılan derlemede kapalıdır: iCloud yetkisi Apple Developer hesabıyla
-imzalama ister (specs/09 §1, Q10). Açmak için `project.yml`'de üç satır:
+Ekip `Y4R9S37845` ve `ICLOUD` bayrağı `project.yml`'de açıktır; kullanıcı için eşitleme varsayılan kapalıdır
+(Ayarlar › iCloud). Yetkiler `Config/Kumbara-iCloud.entitlements` (iOS) ve `Config/Kumbara-iCloud-macOS.entitlements`
+(macOS) dosyalarındadır; iOS ve macOS push anahtarının adı farklıdır. Bu dosyaları `CODE_SIGN_ENTITLEMENTS` ile bağla,
+XcodeGen'in `entitlements:` anahtarıyla değil (`properties` verilmezse dosyayı boşaltır). CI imzasız derler.
 
-1. `settings.base.DEVELOPMENT_TEAM`: Team ID'n (ör. `"AB12CD34EF"`).
-2. `targets.Kumbara.entitlements.path`: `Config/Kumbara-iCloud.entitlements` (App Group + CloudKit
-   kapsayıcısı `iCloud.com.alikvkli.kumbara` + push). `properties:` bloğunu sil; dosya olduğu gibi kullanılır.
-3. `targets.Kumbara.settings.base` altına: `SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ICLOUD"`.
-
-Sonra `xcodegen generate`, Xcode'da Signing & Capabilities'te kapsayıcının oluştuğunu kontrol et ve
-uygulamayı cihazda çalıştır: Ayarlar › iCloud görünür. Mağazaya göndermeden önce entitlements'taki
-`aps-environment` değerini `production` yap. Bayrak olmadan derlenen sürümde ayar görünmez, veri yalnız cihazdadır.
+macOS imzası için Mac'in ekibin cihaz listesinde kayıtlı olması gerekir. Mağazadan önce CloudKit şeması
+Console'da Production'a taşınmalı ve dağıtım imzasındaki push ortamının `production` olduğu doğrulanmalıdır.
 
 Yapı:
 

@@ -110,7 +110,7 @@ struct CardInterestView: View {
                 }
 
                 Section {
-                    TextField("Ödeyeceğin tutar", text: $paymentText, prompt: Text(verbatim: format(minimum - min(paid, minimum))))
+                    AmountField("Ödeyeceğin tutar", text: $paymentText, prompt: Text(verbatim: format(minimum - min(paid, minimum))))
                         .monospacedDigit()
                         .accessibilityIdentifier("cardInterest.payment")
                         #if os(iOS)
@@ -176,6 +176,7 @@ struct CardInterestView: View {
             }
         }
         .formStyle(.grouped)
+        .keyboardDone()
         .navigationTitle("Asgari ödersen")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

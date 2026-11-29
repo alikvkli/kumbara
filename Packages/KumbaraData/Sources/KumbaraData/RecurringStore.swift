@@ -47,14 +47,17 @@ public struct RecurringStore {
     @discardableResult
     public func generateDrafts(now: Date = .now, calendar: Calendar = .current) throws -> [LedgerTransaction] {
         var created: [LedgerTransaction] = []
+        let skipped = try RecurringMerger.skippedKeys(context)
         for rule in try rules() where !rule.isPaused {
             guard let schedule = rule.schedule, let account = rule.account, rule.amount > 0 else { continue }
             let dues = schedule.due(after: rule.lastDue, through: now, calendar: calendar)
             guard !dues.isEmpty else { continue }
             let ruleID: UUID? = rule.id
             let existing = Set(try context.fetch(FetchDescriptor<LedgerTransaction>(
-                predicate: #Predicate { $0.recurrenceID == ruleID })).compactMap(\.dueDay))
-            for due in dues where !existing.contains(due) {
+                predicate: #Predicate { $0.recurrenceID == ruleID })).compactMap { RecurringMerger.skipKey($0) })
+            for due in dues {
+                let key = RecurringMerger.skipKey(rule: rule.id, due: due)
+                guard !existing.contains(key), !skipped.contains(key) else { continue }
                 let date = calendar.date(byAdding: .hour, value: 12, to: due) ?? due
                 let transaction = LedgerTransaction(date: date, amount: Money(rule.amount, account.currency), kind: rule.kind,
                                                     status: .draft, origin: .recurring)
@@ -93,6 +96,7 @@ public struct RecurringStore {
 
     /// Bu vadeyi atla: taslak silinir, kural yeniden üretmez (`lastDue` ilerlemiştir).
     public func skip(_ transaction: LedgerTransaction) throws {
+        try RecurringMerger.markSkipped(transaction, context)
         context.delete(transaction)
         try context.save()
     }

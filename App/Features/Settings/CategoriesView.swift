@@ -11,7 +11,7 @@ struct CategoriesView: View {
     @State private var editing: CategoryEditor.Target?
 
     private var tops: [LedgerCategory] {
-        all.filter { $0.parent == nil && $0.kind == kind }
+        all.filter { $0.parent == nil && $0.kind == kind && $0.mergedIntoID == nil }
     }
 
     var body: some View {
@@ -27,7 +27,7 @@ struct CategoriesView: View {
             ForEach(tops) { top in
                 Section {
                     row(top)
-                    ForEach((top.children ?? []).sorted { $0.sortIndex < $1.sortIndex }) { child in
+                    ForEach((top.children ?? []).filter { $0.mergedIntoID == nil }.sorted { $0.sortIndex < $1.sortIndex }) { child in
                         row(child).padding(.leading, 28)
                     }
                     Button("Alt kategori ekle", systemImage: "plus") { editing = .new(kind: kind, parent: top) }
@@ -121,6 +121,7 @@ struct CategoryEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle(existing == nil ? "Yeni kategori" : "Kategoriyi düzenle")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

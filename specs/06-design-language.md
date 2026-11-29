@@ -128,8 +128,13 @@ TabView {
 - Formun ilk satırı tutardır. Tür (Gider/Gelir/Transfer) iOS'ta başlık menüsündedir
   (`toolbarTitleMenu`, "Yeni gider ⌄"); kayıtların çoğu gider olduğundan segment
   formda yer kaplamaz. macOS'ta formda segment olarak kalır.
+- Sayfanın tamamını değiştiren seçimler de başlık menüsüdür: Alım/satım ("Alım ⌄"), Piyasa ("Altın ⌄"). macOS'ta
+  segment. Altın türleri her listede bilinenden az bilinene sıralanır (`GoldKind` sırası).
+- Tutar alanları (`AmountField`) yazarken binlikleri ayırır: 41114 → 41.114; imleç yerinde kalır. Yüzde ve ay alanları
+  hariç.
+- Metin alanı olan her formda klavyenin üstünde "Bitti" vardır (`keyboardDone()`); hızlı eklemede çiplerin yanında.
 - Klavye açıkken (tutar ya da satıcı odaklı) kategori çipleri klavyenin üstünde
-  durur (`ToolbarItem(placement: .keyboard)`, ortak arka plan gizli): yarım sayfada
+  durur (`safeAreaBar`; `.keyboard` araç çubuğu yarım sayfada görünmüyor): yarım sayfada
   kategori bölümü klavyenin altında kaldığı için. Akış: + → tutar yaz → çip → Kaydet,
   klavye hiç kapanmadan.
 - Öneri ve kategori çipleri aynı sistem biçimi: `.bordered` + `.capsule`; elle

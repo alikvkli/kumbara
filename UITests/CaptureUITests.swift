@@ -12,7 +12,7 @@ final class CaptureUITests: XCTestCase {
 
         let amount = app.textFields["review.amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 30), "Onay ekranı açılmadı (OCR başarısız olabilir)")
-        XCTAssertEqual(amount.value as? String, "1249,90")
+        XCTAssertEqual(amount.value as? String, "1.249,90")
         XCTAssertEqual(app.textFields["review.merchant"].value as? String, "Migros")
 
         if let directory = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] {
@@ -34,7 +34,7 @@ final class CaptureUITests: XCTestCase {
 
         let amount = app.textFields["review.amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 60), "Gelen kutusundaki fiş onaya gelmedi")
-        XCTAssertEqual(amount.value as? String, "1249,90")
+        XCTAssertEqual(amount.value as? String, "1.249,90")
         XCTAssertEqual(app.textFields["review.merchant"].value as? String, "Migros")
 
         app.buttons["Vazgeç"].tap()

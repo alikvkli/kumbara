@@ -149,8 +149,7 @@ struct AboutView: View {
             Section {
                 LabeledContent("Sürüm", value: version)
             } footer: {
-                // TODO(Q10): iCloud eşitleme açılınca "ve kendi iCloud hesabında" eklenecek.
-                Text("Kumbara'nın sunucusu yok. Kayıtların yalnızca cihazında durur; fiş görüntüleri de cihazında okunur.")
+                Text("Kumbara'nın sunucusu yok. Kayıtların cihazında, iCloud eşitlemesini açarsan kendi iCloud hesabında da durur; fiş görüntüleri de cihazında okunur.")
             }
             Section {
                 LabeledContent("Altın ve döviz", value: "Truncgil Finans")

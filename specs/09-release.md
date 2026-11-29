@@ -20,9 +20,32 @@ kopyalanır. Bu iş T5.1–T5.4'ün önündedir.
 - Değişiklik depo yeniden açılarak uygulanır ("Uygulama yeniden başlayacak").
 - Durum satırı: "Son eşitleme az önce" / "iCloud hesabı yok" / "Depolama dolu". Hata
   sessizce yutulmaz.
-- **Engel:** CloudKit kapsayıcısı Team ID ister (Q10). Kod hazır, `ICLOUD` derleme bayrağının
-  arkasında; bayrak ve Team ID README'deki üç adımla eklenir. Bayraksız derlemede ayar görünmez.
+- CloudKit kapsayıcısı `Y4R9S37845` ekibindedir (D12); `ICLOUD` derleme bayrağı açıktır (README).
+  Bayraksız derlemede ayar görünmez.
   "iCloud'daki kopyayı sil" v1'de sistemin iCloud depolama ayarına yönlendirir (uygulama içi silme v1.x).
+
+### 1.1 Tohum kayıtların birleşmesi
+Her cihaz ilk açılışta kendi varsayılan kategorilerini ve "Nakit" hesabını oluşturur; eşitlenince çift görünmemeleri için:
+- Aynı `seedKey`'li kategorilerden en eski tohumlanan (`seededAt`, eşitse küçük kimlik) **asıl**dır. Diğerleri
+  **silinmez**: `mergedIntoID` ile gizlenir; işlemleri, satıcı hafızası, bütçesi, tekrarları, kredileri ve kullanıcının
+  alt kategorileri asıla taşınır. Silmek, sırası garanti olmayan eşitlemede henüz inmemiş kayıtları sahipsiz bırakırdı.
+- Nakit hesabı yalnız açılış bakiyesi **0** olan kopyaysa birleşir; açılış bakiyesi olan asıldır. İkisinin de bakiyesi
+  varsa ikisi de görünür kalır. Açılış bakiyeleri hiçbir zaman toplanmaz (iki cihaz iki kez toplayabilir).
+- Karar her seferinde güncel durumdan yeniden hesaplanır: cihazlar aynı sonuca varır, geç inen kayıt sonraki turda taşınır.
+  Açılışta, öne gelince ve iCloud değişikliğinden sonra çalışır.
+- Aynı kategoriye (ya da genele) iki cihazda konan bütçelerden en eskisi geçerlidir; silinince hepsi silinir.
+- **AC-X2-1** İki cihazın tohumları birleşince her varsayılan kategori bir kez görünür; hiçbir işlem kategorisiz/hesapsız
+  kalmaz, toplam bakiye değişmez; kopyaya sonradan inen işlem de asıla taşınır.
+
+### 1.2 Tekrarlayan kayıtların birleşmesi
+Eşitlenmeden açılan iki cihaz aynı vade için birer taslak üretir. Aynı kural + aynı vade günü tek kayda iner:
+- Kalan kayıt en eski oluşturulandır (`createdAt`, eşitse küçük kimlik). Seçim duruma bakmaz; baksaydı iki cihaz farklı
+  kayıtları silip ödemeyi tamamen kaybedebilirdi. Öteki onaylanmış ya da düzenlenmişse bilgisi kalana taşınır.
+- İkisi de onaylanmışsa yalnız içerikleri aynıysa birleşir; farklıysa (ör. tutar) ikisi de kalır, karar kullanıcınındır.
+- Atlanan ya da silinen vade `NotificationLog`a "skip:kural:gün" yazılır: başka cihazın taslağı onu geri getirmez.
+  Onaylanmış kayıt bu işaretle silinmez.
+- **AC-X2-2** İki cihaz aynı kirayı üretip biri onaylarsa tek onaylı kayıt kalır, gider bir kez sayılır; birleştirme hangi
+  sırayla çalışırsa çalışsın iki cihaz aynı kaydı tutar.
 
 ## 2. Kilit (T5.2 — REQ-X3)
 - Ayarlar › Kilit: kapalı (varsayılan) | Face ID / Touch ID (yedek: cihaz parolası,
@@ -126,7 +149,7 @@ kopyalanır. Bu iş T5.1–T5.4'ün önündedir.
 - **R2** Hedefe sayılan birikim: alım kaydına hedef atanır (varsayılan yok).
 - **R3** CSV içe aktarma v1'de genel sütun eşleme; banka şablonları v1.x.
 - **R4** Uygulamaya özel parola yok; cihaz parolası yedek.
-- Açık: **Q9** uygulama adı, **Q10** Team ID (iCloud, cihaz testi ve mağaza için).
+- Açık: **Q9** uygulama adı. Q10 (Team ID) kapandı: D12.
 
 ## 11. Her sürümden önce (gömülü tablolar)
 Uygulama bu verileri ağdan almaz; her sürümde elle güncellenir ve testlerle doğrulanır.

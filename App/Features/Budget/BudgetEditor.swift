@@ -67,7 +67,7 @@ struct BudgetEditor: View {
 
                 Section {
                     HStack {
-                        TextField("Aylık limit", text: $amountText)
+                        AmountField("Aylık limit", text: $amountText)
                             .font(.title2.weight(.semibold))
                             .monospacedDigit()
                             .focused($amountFocused)
@@ -99,6 +99,7 @@ struct BudgetEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle(Text(existing == nil ? "Yeni bütçe" : "Bütçe"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -136,11 +137,9 @@ struct BudgetEditor: View {
         amountText = editable(limit)
     }
 
-    /// Alanda gruplama ayırıcısı olmadan ("3900" / "3900,5"); `AmountParser` geri okuyabilsin.
+    /// Alanın ilk metni ("3.900" / "3.900,5"); `AmountParser` geri okuyabilsin.
     private func editable(_ value: Decimal) -> String {
-        var text = value.formattedNumber(locale: locale, fractionDigits: 0...2)
-        if let grouping = locale.groupingSeparator, !grouping.isEmpty { text = text.replacingOccurrences(of: grouping, with: "") }
-        return text
+        AmountInput(locale: locale).text(value, fractionDigits: 0...2)
     }
 
     private func refreshSuggestion() {

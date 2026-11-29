@@ -265,7 +265,7 @@ struct GoalEditor: View {
                         }
                     }
                     HStack {
-                        TextField(kind == .quantity ? "Miktar" : "Tutar", text: $targetText)
+                        AmountField(kind == .quantity ? "Miktar" : "Tutar", text: $targetText)
                             .monospacedDigit()
                             #if os(iOS)
                             .keyboardType(.decimalPad)
@@ -287,6 +287,7 @@ struct GoalEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle(editing == nil ? "Yeni hedef" : "Hedefi düzenle")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -315,17 +316,14 @@ struct GoalEditor: View {
         case let .quantity(code, quantity):
             kind = .quantity
             asset = code
-            targetText = quantity.formattedNumber(locale: locale, fractionDigits: 0...2)
+            targetText = AmountInput(locale: locale).text(quantity, fractionDigits: 0...2)
         case let .amount(amount):
             kind = .amount
-            targetText = amount.formattedNumber(locale: locale, fractionDigits: 0...2)
+            targetText = AmountInput(locale: locale).text(amount, fractionDigits: 0...2)
         }
         if let date = value.deadline {
             hasDeadline = true
             deadline = date
-        }
-        if let grouping = locale.groupingSeparator, !grouping.isEmpty {
-            targetText = targetText.replacingOccurrences(of: grouping, with: "")
         }
     }
 

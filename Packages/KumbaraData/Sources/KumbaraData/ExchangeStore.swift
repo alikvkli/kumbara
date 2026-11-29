@@ -74,6 +74,8 @@ public struct ExchangeStore {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601
+        // Gizli kopyalar yedeğe girmez; kayıtları önce asıla taşınır.
+        try SeedMerger.merge(context)
         var backup = try makeBackup(now: now)
         backup.rents = try rentRecords()
         return try encoder.encode(backup)
@@ -94,13 +96,21 @@ public struct ExchangeStore {
         guard let backup = try? decoder.decode(Backup.self, from: data) else { throw RestoreError.unreadable }
         guard backup.version <= Backup.currentVersion else { throw RestoreError.newerVersion(backup.version) }
 
-        if mode == .replace { try deleteAll() }
+        if mode == .replace { try deleteAll() } else { try SeedMerger.merge(context) }
 
         // Kimlik eşlemesi: yedekteki kimlik → depodaki nesne.
         var accounts = Dictionary(try context.fetch(FetchDescriptor<LedgerAccount>()).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let existingCategories = try context.fetch(FetchDescriptor<LedgerCategory>())
         var categories = Dictionary(existingCategories.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let bySeed = Dictionary(existingCategories.compactMap { c in c.seedKey.map { ($0, c) } }, uniquingKeysWith: { a, _ in a })
+        let bySeed = Dictionary(existingCategories.filter { $0.mergedIntoID == nil }.compactMap { c in c.seedKey.map { ($0, c) } }, uniquingKeysWith: { a, _ in a })
+
+        // Yedekteki kimlik gizli bir kopyaysa kayıtlar asılına bağlanır.
+        for (id, account) in accounts {
+            if let winner = account.mergedIntoID.flatMap({ accounts[$0] }) { accounts[id] = winner }
+        }
+        for (id, category) in categories {
+            if let winner = category.mergedIntoID.flatMap({ categories[$0] }) { categories[id] = winner }
+        }
 
         for record in backup.accounts where accounts[record.id] == nil {
             let account = LedgerAccount(name: record.name, kind: .cash, currency: .TRY)
@@ -111,6 +121,7 @@ public struct ExchangeStore {
             account.statementDay = record.statementDay
             account.paymentDueDay = record.paymentDueDay
             account.creditLimitRaw = record.creditLimit
+            account.seedKey = record.seedKey
             account.isArchived = record.isArchived
             account.sortIndex = record.sortIndex
             account.createdAt = record.createdAt
@@ -332,12 +343,12 @@ public struct ExchangeStore {
         Backup(
             version: Backup.currentVersion,
             exportedAt: now,
-            accounts: try context.fetch(FetchDescriptor<LedgerAccount>()).map {
+            accounts: try context.fetch(FetchDescriptor<LedgerAccount>()).filter { $0.mergedIntoID == nil }.map {
                 .init(id: $0.id, name: $0.name, kind: $0.kindRaw, currency: $0.currencyRaw, openingBalance: $0.openingBalanceRaw,
                       statementDay: $0.statementDay, paymentDueDay: $0.paymentDueDay, isArchived: $0.isArchived,
-                      sortIndex: $0.sortIndex, createdAt: $0.createdAt, creditLimit: $0.creditLimitRaw)
+                      sortIndex: $0.sortIndex, createdAt: $0.createdAt, creditLimit: $0.creditLimitRaw, seedKey: $0.seedKey)
             },
-            categories: try context.fetch(FetchDescriptor<LedgerCategory>()).map {
+            categories: try context.fetch(FetchDescriptor<LedgerCategory>()).filter { $0.mergedIntoID == nil }.map {
                 .init(id: $0.id, seedKey: $0.seedKey, name: $0.name, kind: $0.kindRaw, symbol: $0.symbol, color: $0.colorRaw,
                       sortIndex: $0.sortIndex, isArchived: $0.isArchived, parentID: $0.parent?.id)
             },
@@ -434,6 +445,8 @@ struct Backup: Codable {
         var statementDay: Int?; var paymentDueDay: Int?; var isArchived: Bool; var sortIndex: Int; var createdAt: Date
         /// Kart limiti (specs/11 §6); eski yedeklerde yok.
         var creditLimit: String?
+        /// Tohum hesabın anahtarı (specs/09 §1.1); eski yedeklerde yok.
+        var seedKey: String?
     }
     struct Category: Codable {
         var id: UUID; var seedKey: String?; var name: String; var kind: String; var symbol: String; var color: String

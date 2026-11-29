@@ -143,6 +143,9 @@ final class ScreenshotTests: XCTestCase {
             }
             Thread.sleep(forTimeInterval: 1)
             try shot("7-piyasa")
+            let title = app.navigationBars.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Altın", "Döviz")).firstMatch
+            if title.waitForExistence(timeout: 2) { title.tap() }
             let fx = app.buttons["Döviz"].firstMatch
             if fx.waitForExistence(timeout: 2) {
                 fx.tap()

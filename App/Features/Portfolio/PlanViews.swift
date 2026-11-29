@@ -240,7 +240,7 @@ struct PlanEditor: View {
                     }
                     .pickerStyle(.segmented)
                     HStack {
-                        TextField(kind == .quantity ? "Miktar" : "Tutar", text: $valueText)
+                        AmountField(kind == .quantity ? "Miktar" : "Tutar", text: $valueText)
                             .monospacedDigit()
                             .accessibilityIdentifier("plan.value")
                             #if os(iOS)
@@ -279,6 +279,7 @@ struct PlanEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle(editing == nil ? "Yeni plan" : "Planı düzenle")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -314,9 +315,7 @@ struct PlanEditor: View {
     }
 
     private func plain(_ value: Decimal) -> String {
-        var text = value.formattedNumber(locale: locale, fractionDigits: 0...4)
-        if let grouping = locale.groupingSeparator, !grouping.isEmpty { text = text.replacingOccurrences(of: grouping, with: "") }
-        return text
+        AmountInput(locale: locale).text(value, fractionDigits: 0...4)
     }
 
     private func save() {
