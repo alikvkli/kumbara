@@ -56,12 +56,11 @@ struct SummaryView: View {
             }
         }
         .navigationTitle("Özet")
-        .navigationDestination(item: Binding(get: { router.reportMonth }, set: { router.reportMonth = $0 })) { month in
+        .navigationDestination(item: router.binding(\.reportMonth)) { month in
             MonthlyReportView(month: month)
         }
         // Yaklaşan ödemeler widget'ından (specs/10 §5).
-        .navigationDestination(isPresented: Binding(get: { router.isPresentingPayments },
-                                                    set: { router.isPresentingPayments = $0 })) {
+        .navigationDestination(isPresented: router.binding(\.isPresentingPayments)) {
             PaymentsView()
         }
     }
@@ -99,8 +98,7 @@ struct SummaryView: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 16) {
-                    MonthMenu(month: month, selection: Binding(get: { router.selectedMonth },
-                                                               set: { router.selectedMonth = $0 }))
+                    MonthMenu(month: month, selection: router.binding(\.selectedMonth))
                     MonthHeader(summary: summary, change: summary.expenseChange(from: previous),
                                 allowance: allowance, hasBudget: overall != nil) { router.show(.budget) }
                 }

@@ -44,8 +44,7 @@ struct BudgetView: View {
                 List {
                     Section {
                         VStack(alignment: .leading, spacing: 12) {
-                            MonthMenu(month: month, selection: Binding(get: { router.selectedMonth },
-                                                                       set: { router.selectedMonth = $0 }))
+                            MonthMenu(month: month, selection: router.binding(\.selectedMonth))
                             if let overall {
                                 // Dokunma hareketi değil buton: klavye, VoiceOver ve Switch Control da açar.
                                 Button { detail = overall.id } label: {

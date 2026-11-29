@@ -47,7 +47,7 @@ struct QuickActionsToolbar: ViewModifier {
     private var isPresentingQuickAdd: Binding<Bool> {
         Binding(
             get: { router.isPresentingQuickAdd && router.destination == .section(section) },
-            set: { router.isPresentingQuickAdd = $0 }
+            set: { if router.isPresentingQuickAdd != $0 { router.isPresentingQuickAdd = $0 } }
         )
     }
 
@@ -61,7 +61,7 @@ struct QuickActionsToolbar: ViewModifier {
     private var isPresentingTradeEditor: Binding<Bool> {
         Binding(
             get: { router.isPresentingTradeEditor && router.destination == .section(section) },
-            set: { router.isPresentingTradeEditor = $0 }
+            set: { if router.isPresentingTradeEditor != $0 { router.isPresentingTradeEditor = $0 } }
         )
     }
 

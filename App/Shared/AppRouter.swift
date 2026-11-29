@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import KumbaraCore
 import Observation
 
@@ -49,6 +50,17 @@ final class AppRouter {
     var planToBuy: UUID?
 
     func show(_ section: AppSection) { destination = .section(section) }
+
+    /// Router'a bağlanan Binding; yalnız değer değişince yazar.
+    ///
+    /// @Observable, aynı değerin yazılmasını da değişiklik sayar. SwiftUI gezinti sırasında
+    /// navigationDestination(isPresented:/item:) bağlamasına aynı değeri tekrar yazınca okuyan görünüm
+    /// yeniden çiziliyor, hedef yeniden kuruluyor ve yine yazılıyordu: Özet › Ödemeler'de uygulama
+    /// hiç boşa çıkmıyordu (PaymentsUITests).
+    func binding<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<AppRouter, Value>) -> Binding<Value> {
+        Binding(get: { self[keyPath: keyPath] },
+                set: { newValue in if self[keyPath: keyPath] != newValue { self[keyPath: keyPath] = newValue } })
+    }
 
     /// Hızlı ekleme sayfası kapanınca çağrılır; iki sayfa üst üste açılmasın diye sıralı.
     func presentPendingSavingsSplit() {
