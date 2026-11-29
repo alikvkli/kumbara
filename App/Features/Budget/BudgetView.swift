@@ -45,10 +45,12 @@ struct BudgetView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             MonthMenu(month: month, selection: $selectedMonth)
                             if let overall {
-                                OverallHeader(status: overall)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture { detail = overall.id }
-                                    .accessibilityAddTraits(.isButton)
+                                // Dokunma hareketi değil buton: klavye, VoiceOver ve Switch Control da açar.
+                                Button { detail = overall.id } label: {
+                                    OverallHeader(status: overall)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
                             } else {
                                 OverallPrompt { editing = .overall }
                             }
@@ -69,7 +71,8 @@ struct BudgetView: View {
                                 .swipeActions {
                                     Button("Sil", role: .destructive) { if let model { try? store.delete(model) } }
                                     if let category = model?.category {
-                                        Button("Düzenle") { editing = .category(category) }.tint(.accentColor)
+                                        // Vurgu rengi yalnız birincil eylemde (specs/06 §3); kaydırma eylemi sistem renginde.
+                                        Button("Düzenle") { editing = .category(category) }
                                     }
                                 }
                             }
