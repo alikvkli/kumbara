@@ -19,6 +19,19 @@ struct PaymentsView: View {
 
     private var store: InsightStore { InsightStore(context: context) }
 
+    /// Yalnız DEBUG: `-payments-only=header,cards,links,grid,pending,list` ile yalnız seçilen bölümler
+    /// çizilir (kilitlenmeyi bölüm bölüm daraltmak için, PaymentsBisectUITests). Argüman yoksa hepsi.
+    private static let only: Set<String>? = {
+        #if DEBUG
+        guard let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("-payments-only=") }) else { return nil }
+        return Set(argument.dropFirst("-payments-only=".count).split(separator: ",").map(String.init))
+        #else
+        return nil
+        #endif
+    }()
+
+    private func shows(_ part: String) -> Bool { Self.only?.contains(part) ?? true }
+
     var body: some View {
         let today = calendar.startOfDay(for: .now)
         let items = (try? store.upcomingPayments(from: today, days: 92, calendar: calendar)) ?? []
@@ -32,6 +45,7 @@ struct PaymentsView: View {
         }
 
         List {
+            if shows("header") {
             Section {
                 CalendarHeader(week: week, income: income)
                     .listRowBackground(Color.clear)
@@ -48,7 +62,9 @@ struct PaymentsView: View {
                 }
             }
 
-            if !cards.isEmpty {
+            }
+
+            if shows("cards"), !cards.isEmpty {
                 Section("Kartlar") {
                     ForEach(cards, id: \.0.id) { card in
                         NavigationLink { CardDetailView(account: card.0) } label: {
@@ -59,20 +75,25 @@ struct PaymentsView: View {
             }
 
             // Ödemelerin kaynakları; eskiden Özet ve Bütçe'nin sonuna dağılmıştı.
+            if shows("links") {
             Section("Takip ettiklerin") {
                 NavigationLink { LoansView() } label: { LoansLinkLabel() }
                 NavigationLink { PeopleView() } label: { DebtsLinkLabel() }
                 NavigationLink { SubscriptionsView() } label: { SubscriptionsLinkLabel() }
                 NavigationLink { RentContractsView() } label: { RentLinkLabel() }
             }
+            }
 
+            if shows("grid") {
             Section {
                 MonthGrid(month: $month, items: items, selectedDay: $selectedDay)
             } footer: {
                 Text("Noktalar o günün ödemeleri (en çok 3), yeşil nokta gelir. Tutar yazan günler ayın en büyük ödeme günleri.")
             }
 
-            if !pending.isEmpty {
+            }
+
+            if shows("pending"), !pending.isEmpty {
                 Section {
                     ForEach(pending) { draft in
                         LabeledContent {
@@ -91,6 +112,7 @@ struct PaymentsView: View {
                 }
             }
 
+            if shows("list") {
             let listed = selectedDay.map { day in items.filter { $0.date == day } } ?? thirty.items
             Section {
                 if listed.isEmpty {
@@ -110,6 +132,7 @@ struct PaymentsView: View {
             } footer: {
                 Text("Tekrarlayan işlemler, kart son ödemeleri, kredi taksitleri ve aboneliklerden. Kartla ödenen abonelikler kart ödemesinin içindedir; \"tahmini\" yazanlar geçmiş ödemelerden çıkarıldı.")
             }
+        }
         }
         .navigationTitle("Ödemeler")
     }
