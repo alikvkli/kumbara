@@ -22,22 +22,22 @@ struct InsightStoreTests {
         return context
     }
 
-    @Test("Örnek veri: Netflix zamlı, Spotify bu ay görünmedi; taksit abonelik sayılmaz")
+    @Test("Örnek veri: Dizi Keyfi zamlı, Müzik Keyfi bu ay görünmedi; taksit abonelik sayılmaz")
     func demoSubscriptions() throws {
         let store = InsightStore(context: try demo())
         let found = try store.subscriptions(now: now, calendar: calendar)
-        #expect(Set(found.map(\.merchantKey)) == ["netflix", "spotify"])
-        let netflix = try #require(found.first { $0.merchantKey == "netflix" })
-        #expect(netflix.previousAmount == Decimal(canonical: "189.99"))
-        #expect(netflix.lastAmount == Decimal(canonical: "229.99"))
-        #expect(found.first { $0.merchantKey == "spotify" }?.isMissed == true)
+        #expect(Set(found.map(\.merchantKey)) == [MerchantKey.normalize("Dizi Keyfi"), MerchantKey.normalize("Müzik Keyfi")])
+        let series = try #require(found.first { $0.merchantKey == MerchantKey.normalize("Dizi Keyfi") })
+        #expect(series.previousAmount == Decimal(canonical: "189.99"))
+        #expect(series.lastAmount == Decimal(canonical: "229.99"))
+        #expect(found.first { $0.merchantKey == MerchantKey.normalize("Müzik Keyfi") }?.isMissed == true)
     }
 
     @Test("'Abonelik değil' denen satıcı listeden çıkar")
     func dismiss() throws {
         let store = InsightStore(context: try demo())
-        try store.dismissSubscription("spotify")
-        #expect(try store.subscriptions(now: now, calendar: calendar).map(\.merchantKey) == ["netflix"])
+        try store.dismissSubscription(MerchantKey.normalize("Müzik Keyfi"))
+        #expect(try store.subscriptions(now: now, calendar: calendar).map(\.merchantKey) == [MerchantKey.normalize("Dizi Keyfi")])
     }
 
     @Test("Rapor ayları içinde bulunulan ayı içermez; Ekim raporu Eylül ile karşılaştırılır")
@@ -75,8 +75,8 @@ struct PaymentCalendarStoreTests {
         #expect(items.contains { $0.isIncome && $0.date == december1 })
         #expect(items.contains { !$0.isIncome && $0.date == december1 && $0.amount == 22_500 })
         #expect(items.contains { $0.isPartial })
-        #expect(!items.contains { $0.title == "Netflix" })
-        #expect(!items.contains { $0.title == "MacFit" })
+        #expect(!items.contains { $0.title == "Dizi Keyfi" })
+        #expect(!items.contains { $0.title == "Semt Spor" })
         let next = try #require(PaymentCalendar.nextIncome(items, from: now, calendar: calendar))
         #expect(next.days == 4)
     }

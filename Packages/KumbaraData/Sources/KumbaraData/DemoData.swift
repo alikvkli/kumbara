@@ -19,45 +19,45 @@ public enum DemoData {
     }
 
     private static let items: [Item] = [
-        // Abonelik geçmişi (specs/10 §2): Netflix bu ay zamlandı, Spotify bu ay görünmedi.
-        Item(monthOffset: -3, day: 5, kind: .expense, amount: "189.99", account: "card", category: "subscriptions", merchant: "Netflix"),
-        Item(monthOffset: -2, day: 5, kind: .expense, amount: "189.99", account: "card", category: "subscriptions", merchant: "Netflix"),
-        Item(monthOffset: -1, day: 5, kind: .expense, amount: "189.99", account: "card", category: "subscriptions", merchant: "Netflix"),
-        Item(monthOffset: -3, day: 12, kind: .expense, amount: "99", account: "card", category: "subscriptions", merchant: "Spotify"),
-        Item(monthOffset: -2, day: 12, kind: .expense, amount: "99", account: "card", category: "subscriptions", merchant: "Spotify"),
-        Item(monthOffset: -1, day: 12, kind: .expense, amount: "99", account: "card", category: "subscriptions", merchant: "Spotify"),
+        // Abonelik geçmişi (specs/10 §2): Dizi Keyfi bu ay zamlandı, Müzik Keyfi bu ay görünmedi.
+        Item(monthOffset: -3, day: 5, kind: .expense, amount: "189.99", account: "card", category: "subscriptions", merchant: "Dizi Keyfi"),
+        Item(monthOffset: -2, day: 5, kind: .expense, amount: "189.99", account: "card", category: "subscriptions", merchant: "Dizi Keyfi"),
+        Item(monthOffset: -1, day: 5, kind: .expense, amount: "189.99", account: "card", category: "subscriptions", merchant: "Dizi Keyfi"),
+        Item(monthOffset: -3, day: 12, kind: .expense, amount: "99", account: "card", category: "subscriptions", merchant: "Müzik Keyfi"),
+        Item(monthOffset: -2, day: 12, kind: .expense, amount: "99", account: "card", category: "subscriptions", merchant: "Müzik Keyfi"),
+        Item(monthOffset: -1, day: 12, kind: .expense, amount: "99", account: "card", category: "subscriptions", merchant: "Müzik Keyfi"),
         // İki ay önce (rapor karşılaştırması için)
         Item(monthOffset: -2, day: 1, kind: .income, amount: "62000", account: "bank", category: "salary", merchant: nil),
         Item(monthOffset: -2, day: 1, kind: .expense, amount: "22500", account: "bank", category: "housing.rent", merchant: nil),
-        Item(monthOffset: -2, day: 7, kind: .expense, amount: "3105.30", account: "card", category: "market.food", merchant: "Migros"),
-        Item(monthOffset: -2, day: 9, kind: .expense, amount: "2450", account: "card", category: "transport.fuel", merchant: "Opet"),
-        Item(monthOffset: -2, day: 15, kind: .expense, amount: "1650", account: "card", category: "dining.restaurant", merchant: "Köfteci Yusuf"),
+        Item(monthOffset: -2, day: 7, kind: .expense, amount: "3105.30", account: "card", category: "market.food", merchant: "Çınar Market"),
+        Item(monthOffset: -2, day: 9, kind: .expense, amount: "2450", account: "card", category: "transport.fuel", merchant: "Yol Akaryakıt"),
+        Item(monthOffset: -2, day: 15, kind: .expense, amount: "1650", account: "card", category: "dining.restaurant", merchant: "Sahil Köftecisi"),
         // Geçen ay (karşılaştırma için)
         Item(monthOffset: -1, day: 1, kind: .income, amount: "62000", account: "bank", category: "salary", merchant: nil),
         Item(monthOffset: -1, day: 1, kind: .expense, amount: "22500", account: "bank", category: "housing.rent", merchant: nil),
-        Item(monthOffset: -1, day: 6, kind: .expense, amount: "3420.60", account: "card", category: "market.food", merchant: "Migros"),
-        Item(monthOffset: -1, day: 9, kind: .expense, amount: "2600", account: "card", category: "transport.fuel", merchant: "Opet"),
-        Item(monthOffset: -1, day: 15, kind: .expense, amount: "1940", account: "card", category: "dining.restaurant", merchant: "Köfteci Yusuf"),
-        Item(monthOffset: -1, day: 21, kind: .expense, amount: "2875.40", account: "card", category: "market.food", merchant: "CarrefourSA"),
-        Item(monthOffset: -1, day: 1, kind: .expense, amount: "900", account: "card", category: "subscriptions", merchant: "MacFit"),
+        Item(monthOffset: -1, day: 6, kind: .expense, amount: "3420.60", account: "card", category: "market.food", merchant: "Çınar Market"),
+        Item(monthOffset: -1, day: 9, kind: .expense, amount: "2600", account: "card", category: "transport.fuel", merchant: "Yol Akaryakıt"),
+        Item(monthOffset: -1, day: 15, kind: .expense, amount: "1940", account: "card", category: "dining.restaurant", merchant: "Sahil Köftecisi"),
+        Item(monthOffset: -1, day: 21, kind: .expense, amount: "2875.40", account: "card", category: "market.food", merchant: "Pazar Market"),
+        Item(monthOffset: -1, day: 1, kind: .expense, amount: "900", account: "card", category: "subscriptions", merchant: "Semt Spor"),
         // Bu ay
         Item(monthOffset: 0, day: 1, kind: .income, amount: "62000", account: "bank", category: "salary", merchant: nil),
         Item(monthOffset: 0, day: 1, kind: .expense, amount: "22500", account: "bank", category: "housing.rent", merchant: nil, note: "Kasım kirası"),
-        Item(monthOffset: 0, day: 2, kind: .expense, amount: "1249.90", account: "card", category: "market.food", merchant: "Migros"),
-        Item(monthOffset: 0, day: 3, kind: .expense, amount: "2000", account: "card", category: "transport.fuel", merchant: "Opet"),
-        Item(monthOffset: 0, day: 4, kind: .expense, amount: "185", account: "card", category: "dining.cafe", merchant: "Starbucks"),
-        Item(monthOffset: 0, day: 5, kind: .expense, amount: "229.99", account: "card", category: "subscriptions", merchant: "Netflix"),
-        Item(monthOffset: 0, day: 6, kind: .expense, amount: "1180.40", account: "bank", category: "housing.electricity", merchant: "Enerjisa"),
-        Item(monthOffset: 0, day: 8, kind: .expense, amount: "642.50", account: "cash", category: "market.food", merchant: "A101"),
-        Item(monthOffset: 0, day: 10, kind: .expense, amount: "486", account: "card", category: "dining.delivery", merchant: "Yemeksepeti"),
-        Item(monthOffset: 0, day: 12, kind: .expense, amount: "500", account: "cash", category: "transport.public", merchant: "İstanbulkart"),
-        Item(monthOffset: 0, day: 14, kind: .expense, amount: "312.75", account: "card", category: "health.pharmacy", merchant: "Işık Eczanesi"),
+        Item(monthOffset: 0, day: 2, kind: .expense, amount: "1249.90", account: "card", category: "market.food", merchant: "Çınar Market"),
+        Item(monthOffset: 0, day: 3, kind: .expense, amount: "2000", account: "card", category: "transport.fuel", merchant: "Yol Akaryakıt"),
+        Item(monthOffset: 0, day: 4, kind: .expense, amount: "185", account: "card", category: "dining.cafe", merchant: "Köşe Kahve"),
+        Item(monthOffset: 0, day: 5, kind: .expense, amount: "229.99", account: "card", category: "subscriptions", merchant: "Dizi Keyfi"),
+        Item(monthOffset: 0, day: 6, kind: .expense, amount: "1180.40", account: "bank", category: "housing.electricity", merchant: "Elektrik faturası"),
+        Item(monthOffset: 0, day: 8, kind: .expense, amount: "642.50", account: "cash", category: "market.food", merchant: "Köşe Bakkal"),
+        Item(monthOffset: 0, day: 10, kind: .expense, amount: "486", account: "card", category: "dining.delivery", merchant: "Paket Yemek"),
+        Item(monthOffset: 0, day: 12, kind: .expense, amount: "500", account: "cash", category: "transport.public", merchant: "Ulaşım kartı"),
+        Item(monthOffset: 0, day: 14, kind: .expense, amount: "312.75", account: "card", category: "health.pharmacy", merchant: "Köşe Eczanesi"),
         Item(monthOffset: 0, day: 15, kind: .transfer, amount: "3000", account: "bank", category: nil, merchant: nil, toAccount: "cash"),
-        Item(monthOffset: 0, day: 18, kind: .expense, amount: "2130.15", account: "card", category: "market.food", merchant: "Migros"),
-        Item(monthOffset: 0, day: 20, kind: .expense, amount: "1899", account: "card", category: "clothing", merchant: "Zara"),
+        Item(monthOffset: 0, day: 18, kind: .expense, amount: "2130.15", account: "card", category: "market.food", merchant: "Çınar Market"),
+        Item(monthOffset: 0, day: 20, kind: .expense, amount: "1899", account: "card", category: "clothing", merchant: "Defne Butik"),
         Item(monthOffset: 0, day: 22, kind: .income, amount: "7500", account: "bank", category: "freelance", merchant: nil, note: "Logo tasarımı"),
-        Item(monthOffset: 0, day: 24, kind: .expense, amount: "1750", account: "card", category: "transport.fuel", merchant: "Opet"),
-        Item(monthOffset: 0, day: 26, kind: .expense, amount: "740", account: "card", category: "dining.restaurant", merchant: "Köfteci Yusuf"),
+        Item(monthOffset: 0, day: 24, kind: .expense, amount: "1750", account: "card", category: "transport.fuel", merchant: "Yol Akaryakıt"),
+        Item(monthOffset: 0, day: 26, kind: .expense, amount: "740", account: "card", category: "dining.restaurant", merchant: "Sahil Köftecisi"),
     ]
 
     /// Varsayılan seed'den sonra çağrılır. `now`'dan sonraki günler eklenmez.
@@ -109,7 +109,7 @@ public enum DemoData {
         // Tekrarlayanlar: kira (bu ayınki zaten girili, kurala bağlanır) ve spor salonu (bu ay onay bekler).
         let recurring = RecurringStore(context: context)
         let all = try context.fetch(FetchDescriptor<LedgerTransaction>(sortBy: [SortDescriptor(\.date)]))
-        if let gym = all.first(where: { $0.merchant == "MacFit" }) {
+        if let gym = all.first(where: { $0.merchant == "Semt Spor" }) {
             try recurring.makeRule(from: gym, frequency: .monthly(day: 1), calendar: calendar)
         }
         let rents = all.filter { $0.category?.seedKey == "housing.rent" }
@@ -142,7 +142,7 @@ public enum DemoData {
         if let date = calendar.date(from: DateComponents(year: thisMonth.previous.year, month: thisMonth.previous.month, day: 10, hour: 16)),
            let electronics = categories["entertainment"] {
             try InstallmentStore(context: context).save(
-                TransactionDraft(amount: 12_000, date: date, account: card.ref, category: electronics.ref, merchant: "MediaMarkt"),
+                TransactionDraft(amount: 12_000, date: date, account: card.ref, category: electronics.ref, merchant: "Ev Elektronik"),
                 count: 6, now: now, calendar: calendar)
         }
         // Kart ödemesi: son ekstrenin yalnız asgarisi, son ödeme gününden 2 gün önce maaş hesabından ödenmiş
@@ -168,12 +168,12 @@ public enum DemoData {
                                             date: calendar.date(bySettingHour: 11, minute: 0, second: 0, of: paid) ?? paid,
                                             account: bank.ref, toAccount: card.ref), now: now)
         }
-        // Alacak / borç (specs/10 §4): bu ayki Köfteci Yusuf hesabı Ayşe ile yarı yarıya; Can'a geçen ay elden borç.
+        // Alacak / borç (specs/10 §4): bu ayki Sahil Köftecisi hesabı Ayşe ile yarı yarıya; Can'a geçen ay elden borç.
         let debts = DebtStore(context: context)
         let ayse = try debts.addPerson(name: "Ayşe")
         let can = try debts.addPerson(name: "Can")
         let thisInterval = thisMonth.interval(in: calendar)
-        if let dinner = all.first(where: { $0.merchant == "Köfteci Yusuf" && $0.date >= thisInterval.start }) {
+        if let dinner = all.first(where: { $0.merchant == "Sahil Köftecisi" && $0.date >= thisInterval.start }) {
             try debts.split(dinner, shares: [(ayse, DebtMath.equalShares(total: dinner.amount.amount, others: 1).each)])
         }
         if let lentDay = calendar.date(from: DateComponents(year: thisMonth.previous.year, month: thisMonth.previous.month, day: 18, hour: 19)),

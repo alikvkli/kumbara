@@ -83,7 +83,7 @@ struct ExchangeStoreTests {
         let account = try #require(try context.fetch(FetchDescriptor<LedgerAccount>()).first { $0.kind == .bank })
         let table = CSV.decode("""
         Tarih;Açıklama;Tutar
-        20.11.2026;MIGROS;-845,20
+        20.11.2026;ÇINAR MARKET;-845,20
         21.11.2026;ECZANE;-120,00
         22.11.2026;IADE;50,00
         """)
@@ -96,8 +96,8 @@ struct ExchangeStoreTests {
         let imported = try context.fetch(FetchDescriptor<LedgerTransaction>()).filter { $0.origin == .import }
         #expect(imported.count == 3)
         #expect(imported.allSatisfy { $0.status == .draft })
-        // Satıcı hafızası: "Migros" daha önce Market › Gıda'ya yazılmıştı.
-        #expect(imported.first { $0.merchant == "MIGROS" }?.category?.seedKey == "market.food")
+        // Satıcı hafızası: "Çınar Market" daha önce Market › Gıda'ya yazılmıştı.
+        #expect(imported.first { $0.merchant == "ÇINAR MARKET" }?.category?.seedKey == "market.food")
 
         let second = try store.importRows(rows, into: account, now: now, calendar: calendar)
         #expect(second == .init(created: 0, duplicates: 3))
@@ -109,6 +109,6 @@ struct ExchangeStoreTests {
         let text = try ExchangeStore(context: context).transactionsCSV(locale: Locale(identifier: "tr_TR"), timeZone: calendar.timeZone)
         let rows = CSV.decode(text)
         #expect(rows.count == 1 + (try context.fetchCount(FetchDescriptor<LedgerTransaction>())))
-        #expect(rows.dropFirst().contains { $0[8] == "Migros" && $0[6] == "Market" && $0[7] == "Gıda" })
+        #expect(rows.dropFirst().contains { $0[8] == "Çınar Market" && $0[6] == "Market" && $0[7] == "Gıda" })
     }
 }

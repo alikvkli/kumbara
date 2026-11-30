@@ -165,15 +165,15 @@ struct DemoDataTests {
         let all = try context.fetch(FetchDescriptor<LedgerTransaction>())
         // Örnek kayıtlar + spor salonu taslağı + 6 taksit (2 kesin, 4 planlı) + iki kart ödemesi (önceki ekstreler, son ekstrenin asgarisi) + Can'a verilen borç.
         #expect(all.count == 45)
-        #expect(all.filter { $0.status == .draft }.map(\.merchant) == ["MacFit"])
+        #expect(all.filter { $0.status == .draft }.map(\.merchant) == ["Semt Spor"])
         #expect(all.filter { $0.status == .planned }.count == 4)
         #expect(all.filter { $0.status != .planned }.allSatisfy { $0.date <= now })
         let summary = try LedgerStore(context: context).summary(
             for: LedgerMonth(year: 2026, month: 11), currency: .TRY, calendar: calendar)
         #expect(summary.income == Money(69_500, .TRY))
-        // + bu ayın taksiti ₺2.000; Köfteci Yusuf ₺740'ın yarısı Ayşe'nin payı (bütçeye ₺370).
+        // + bu ayın taksiti ₺2.000; Sahil Köftecisi ₺740'ın yarısı Ayşe'nin payı (bütçeye ₺370).
         #expect(summary.expense == Money(Decimal(canonical: "37435.69")!, .TRY))
-        #expect(try LedgerStore(context: context).suggestedCategory(forMerchant: "migros")?.seedKey == "market.food")
+        #expect(try LedgerStore(context: context).suggestedCategory(forMerchant: "çınar market")?.seedKey == "market.food")
 
         // Son ekstrenin yalnız asgarisi ödenmiş: kalan borç duruyor (specs/11).
         let card = try #require(try context.fetch(FetchDescriptor<LedgerAccount>()).first { $0.kind == .card })

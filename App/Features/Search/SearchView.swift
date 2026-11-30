@@ -6,7 +6,7 @@ import SwiftUI
 /// iOS arama sekmesi (specs/06 §6.1, §10; T1.4).
 ///
 /// Metin araması + token'lar: kategori, hesap, dönem. Arama boşken son aramalar ve sık kategoriler;
-/// sonuçların başında "N işlem · net ₺X" özeti (ör. "Migros'a bu ay ne kadar?").
+/// sonuçların başında "N işlem · net ₺X" özeti (ör. "Çınar Market'e bu ay ne kadar?").
 struct SearchView: View {
     @Query(sort: \LedgerTransaction.date, order: .reverse) private var transactions: [LedgerTransaction]
     @Query(sort: \LedgerCategory.sortIndex) private var categories: [LedgerCategory]
