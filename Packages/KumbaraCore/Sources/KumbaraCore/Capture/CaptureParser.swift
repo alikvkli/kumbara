@@ -276,11 +276,12 @@ public struct CaptureParser: Sendable {
                 description = description.replacingOccurrences(of: #"^\s*\d{1,2}\s+"#, with: "", options: .regularExpression)
             }
             // "Transfer İşlemleri" gibi grup başlığıysa alttaki "Alıcı : Ad Soyad" daha anlamlı.
-            if CaptureText.fold(description).hasSuffix("islemleri"), let counterparty = Self.counterparty(rows, after: index) {
+            if CaptureText.fold(description).trimmingCharacters(in: .letters.inverted).hasSuffix("islemleri"),
+               let counterparty = Self.counterparty(rows, after: index) {
                 description = counterparty
             }
             description = description.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-                .trimmingCharacters(in: CharacterSet(charactersIn: " -–·|"))
+                .trimmingCharacters(in: CharacterSet(charactersIn: " -–·|₺$€+"))
             if description.filter(\.isLetter).count < 2, index > 0 {
                 description = rows[index - 1].text
             }
