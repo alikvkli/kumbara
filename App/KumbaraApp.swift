@@ -97,7 +97,9 @@ struct KumbaraApp: App {
         #endif
 
         #if os(macOS)
-        MenuBarExtra(isInserted: $showsMenuBar) {
+        // SwiftUI bağlamaya aynı değeri her turda geri yazar; @AppStorage bunu değişiklik sayıp sahneyi yeniden
+        // çizdirir ve döngü hiç bitmez (%100 işlemci, artan bellek). Bu yüzden yalnız farklı değer yazılır.
+        MenuBarExtra(isInserted: Binding(get: { showsMenuBar }, set: { if $0 != showsMenuBar { showsMenuBar = $0 } })) {
             MenuBarContent(router: router, capture: capture)
                 .environment(board)
         } label: {
