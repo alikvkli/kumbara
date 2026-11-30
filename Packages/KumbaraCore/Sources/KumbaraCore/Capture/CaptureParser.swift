@@ -262,7 +262,7 @@ public struct CaptureParser: Sendable {
             }
             // Üst üste tarih sütunu: "30" bu satırda, "KAS 2026" altındakinde (mobil bankacılık listeleri).
             let stacked = dates.isEmpty ? Self.stackedDate(rows, at: index) : nil
-            if let stacked, let date = calendar.date(from: stacked.components) {
+            if let stacked, let date = calendar.date(from: stacked) {
                 currentDate = (date, row.box)
             }
             guard let amount = amounts.last, !Self.skipInList.contains(where: key.contains) else { continue }

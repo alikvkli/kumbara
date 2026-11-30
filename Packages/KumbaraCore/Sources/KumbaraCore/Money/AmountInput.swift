@@ -88,6 +88,6 @@ public struct AmountInput: Sendable {
             if index > 0, (digits.count - index) % 3 == 0 { output.append(grouping) }
             output.append(digit)
         }
-        return sign + output + text[end...]
+        return sign + output + String(text[end...])
     }
 }
