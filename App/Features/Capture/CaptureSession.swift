@@ -47,18 +47,30 @@ final class CaptureSession {
         defer { isProcessing = false }
         do {
             let document = try await TextRecognizer.recognize(data: data, contentType: contentType)
-            var result = CaptureParser().parse(document.lines)
-            // Opsiyonel akıllı katman (specs/04 §2.5): yalnız tek fişte, ayar açıksa, cihaz destekliyorsa.
-            if Self.smartCheckEnabled, result.kind == .receipt, result.drafts.count == 1,
-               let reading = await SmartReader.read(result.rows) {
-                result.drafts[0] = CrossCheck.apply(reading, to: result.drafts[0], rows: result.rows, calendar: .current)
-            }
-            review = Review(preview: document.preview, lines: document.lines, result: result)
+            review = await makeReview(preview: document.preview, lines: document.lines)
         } catch CaptureError.noText {
             errorMessage = String(localized: "Görüntüde okunabilir yazı bulunamadı.")
         } catch {
             errorMessage = String(localized: "Görüntü okunamadı.")
         }
+    }
+
+    /// Anında fiş okumada fotoğraf çekilemezse kameranın canlı okuduğu satırlar aynı hattan geçer
+    /// (önizleme görüntüsü olmadan).
+    func process(lines: [TextLine]) async {
+        isProcessing = true
+        defer { isProcessing = false }
+        review = await makeReview(preview: nil, lines: lines)
+    }
+
+    private func makeReview(preview: CGImage?, lines: [TextLine]) async -> Review {
+        var result = CaptureParser().parse(lines)
+        // Opsiyonel akıllı katman (specs/04 §2.5): yalnız tek fişte, ayar açıksa, cihaz destekliyorsa.
+        if Self.smartCheckEnabled, result.kind == .receipt, result.drafts.count == 1,
+           let reading = await SmartReader.read(result.rows) {
+            result.drafts[0] = CrossCheck.apply(reading, to: result.drafts[0], rows: result.rows, calendar: .current)
+        }
+        return Review(preview: preview, lines: lines, result: result)
     }
 
     /// Gelen kutusundaki en eski dosyayı onaya getirir. Uygulama öne gelince ve her onay ekranı

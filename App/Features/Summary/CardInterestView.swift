@@ -158,7 +158,9 @@ struct CardInterestView: View {
                     Picker("Kart limiti", selection: $settings.rule) {
                         Text("\(format(MinimumPaymentRule.limitThreshold)) ve altı · asgari \(share(MinimumPaymentRule.standard.ratio))")
                             .tag(MinimumPaymentRule.standard)
-                        Text("\(format(MinimumPaymentRule.limitThreshold)) üstü · asgari \(share(MinimumPaymentRule.high.ratio))")
+                        Text("\(format(MinimumPaymentRule.upperLimitThreshold)) ve altı · asgari \(share(MinimumPaymentRule.middle.ratio))")
+                            .tag(MinimumPaymentRule.middle)
+                        Text("\(format(MinimumPaymentRule.upperLimitThreshold)) üstü · asgari \(share(MinimumPaymentRule.high.ratio))")
                             .tag(MinimumPaymentRule.high)
                     }
                 }
