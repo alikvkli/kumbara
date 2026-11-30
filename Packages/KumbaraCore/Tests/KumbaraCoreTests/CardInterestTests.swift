@@ -30,7 +30,10 @@ struct CardInterestTests {
         #expect(december.tier(for: d("30000.01")).contractual == d("0.0358"))
         #expect(december.tier(for: 500_000).contractual == d("0.0408"))
         #expect(MinimumPaymentRule(limit: 100_000) == .standard)
-        #expect(MinimumPaymentRule(limit: 100_001) == .high)
+        #expect(MinimumPaymentRule(limit: 100_001) == .middle)
+        #expect(MinimumPaymentRule(limit: 200_000) == .middle)
+        #expect(MinimumPaymentRule(limit: 200_001) == .high)
+        #expect(MinimumPaymentRule.middle.ratio == Decimal(string: "0.3")!)
     }
 
     @Test("₺20.000 ekstre, asgari ₺4.000 ödenirse ₺640,64 faiz ve vergi (AC-I8-2)")
@@ -114,6 +117,9 @@ struct CardInterestTests {
         // Aşım eksi döner.
         #expect(CardLimit.available(limit: 10_000, balance: -9_000, plannedInstallments: 2_000) == -1_000)
         #expect(MinimumPaymentRule(limit: 100_000) == .standard)
-        #expect(MinimumPaymentRule(limit: 100_001) == .high)
+        #expect(MinimumPaymentRule(limit: 100_001) == .middle)
+        #expect(MinimumPaymentRule(limit: 200_000) == .middle)
+        #expect(MinimumPaymentRule(limit: 200_001) == .high)
+        #expect(MinimumPaymentRule.middle.ratio == Decimal(string: "0.3")!)
     }
 }

@@ -360,10 +360,16 @@ public struct CaptureParser: Sendable {
         let year = calendar.component(.year, from: now)
         let keys = rows.map(\.key)
         var dates: [Int: Date] = [:]
+        var stackedRows: Set<Int> = []
         for (index, key) in keys.enumerated() {
-            guard var components = Extract.dates(in: key, defaultYear: year).first?.components else { continue }
-            components.hour = 12
-            dates[index] = calendar.date(from: components)
+            if var components = Extract.dates(in: key, defaultYear: year).first?.components {
+                components.hour = 12
+                dates[index] = calendar.date(from: components)
+            } else if let stacked = Self.stackedDate(rows, at: index), let date = calendar.date(from: stacked) {
+                // Üst üste tarih sütunu: "30" bu satırda, "KAS 2026" altındakinde (mobil bankacılık listeleri).
+                dates[index] = date
+                stackedRows.insert(index)
+            }
         }
 
         var items: [Item] = []
@@ -379,8 +385,15 @@ public struct CaptureParser: Sendable {
             if dates[index] != nil {
                 description = description.replacingOccurrences(of: #"\d{1,2}[./\-]\d{1,2}[./\-]\d{2,4}"#, with: "", options: .regularExpression)
             }
+            if stackedRows.contains(index) {
+                description = description.replacingOccurrences(of: #"^\s*\d{1,2}\s+"#, with: "", options: .regularExpression)
+            }
             description = description.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
                 .trimmingCharacters(in: CharacterSet(charactersIn: " -–·|"))
+            // "Transfer İşlemleri" gibi grup başlığıysa alttaki "Alıcı : Ad Soyad" daha anlamlı.
+            if CaptureText.fold(description).hasSuffix("islemleri"), let counterparty = Self.counterparty(rows, after: index) {
+                description = counterparty
+            }
             if description.filter(\.isLetter).count < 2, index > 0 {
                 description = rows[index - 1].text.trimmingCharacters(in: CharacterSet(charactersIn: " -–·|"))
             }
@@ -459,6 +472,39 @@ public struct CaptureParser: Sendable {
         "mardin", "mersin", "mugla", "mus", "nevsehir", "nigde", "ordu", "osmaniye", "rize", "sakarya", "samsun", "sanliurfa", "siirt",
         "sinop", "sirnak", "sivas", "tekirdag", "tokat", "trabzon", "tunceli", "usak", "van", "yalova", "yozgat", "zonguldak",
     ]
+
+    /// `index` satırı bir günle başlıyor ve sonraki iki satırdan biri "KAS 2026" gibi ay + yılla
+    /// başlıyorsa o tarih (saat öğlen). Satırın kendi tarihi varsa çağrılmaz.
+    static func stackedDate(_ rows: [TextRow], at index: Int) -> DateComponents? {
+        let key = rows[index].key
+        guard let dayRange = key.range(of: #"^\d{1,2}(?=\s)"#, options: .regularExpression),
+              let day = Int(key[dayRange]), (1...31).contains(day) else { return nil }
+        for next in rows.dropFirst(index + 1).prefix(2) {
+            let nextKey = next.key
+            guard let range = nextKey.range(of: #"^[a-z]{3,8}\.?\s+\d{4}"#, options: .regularExpression) else { continue }
+            let parts = nextKey[range].split(whereSeparator: { $0 == " " || $0 == "." })
+            guard parts.count >= 2, let month = Extract.monthNames[String(parts[0])], let year = Int(parts[parts.count - 1]) else { continue }
+            return DateComponents(year: year, month: month, day: day, hour: 12)
+        }
+        return nil
+    }
+
+    /// Hareketin altındaki ayrıntı satırlarında (bir sonraki tutarlı satıra dek) "Alıcı : Ad Soyad".
+    static func counterparty(_ rows: [TextRow], after index: Int) -> String? {
+        for next in rows.dropFirst(index + 1).prefix(3) {
+            if !Extract.amounts(in: next.text).isEmpty { return nil }
+            let text = next.text
+            guard let marker = text.range(of: #"(?i)(alıcı|alici|gönderen|gonderen)\s*:\s*"#, options: .regularExpression) else { continue }
+            // Ad iki-üç sözcük; ardından gelen banka adı vb. atılır.
+            let words = text[marker.upperBound...].split(separator: " ").prefix(3)
+            let name = words.prefix { word in
+                let folded = CaptureText.fold(String(word))
+                return !["yapi", "ve", "kredi", "bankasi", "banka", "a.s.", "sorgu", "no:"].contains(folded)
+            }.joined(separator: " ")
+            return name.filter(\.isLetter).count >= 2 ? name : nil
+        }
+        return nil
+    }
 
     // MARK: Bildirim / SMS
 

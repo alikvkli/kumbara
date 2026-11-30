@@ -20,7 +20,8 @@ struct RootTabView: View {
                 }
             }
 
-            Tab(value: AppRouter.Destination.search, role: .search) {
+            // Başlık açıkça verilir: VoiceOver ve UI testleri sekmeyi "Ara" adıyla bulur.
+            Tab("Ara", systemImage: "magnifyingglass", value: AppRouter.Destination.search, role: .search) {
                 NavigationStack { SearchView() }
             }
         }

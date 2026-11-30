@@ -301,8 +301,14 @@ final class ScreenshotTests: XCTestCase {
             app.swipeDown()
         }
         // Arama: token önerileri ve sonuç özeti (specs/06 §10).
-        let searchTab = app.tabBars.buttons["Ara"].firstMatch
-        if searchTab.waitForExistence(timeout: 3), searchTab.isHittable {
+        // iOS 26'da arama sekmesi sekme çubuğundan ayrı yuvarlak bir düğme; çubuk kaydırmayla
+        // küçülmüş olabilir. Önce açılması için aşağı çekilir, sonra adıyla her yerde aranır.
+        let searchPredicate = NSPredicate(format: "label IN %@ OR identifier CONTAINS[c] 'search'", ["Ara", "Arama", "Search"])
+        let searchTab = app.buttons.matching(searchPredicate).firstMatch
+        for _ in 0..<3 where !(searchTab.waitForExistence(timeout: 2) && searchTab.isHittable) {
+            app.swipeDown()
+        }
+        if searchTab.exists, searchTab.isHittable {
             searchTab.tap()
             Thread.sleep(forTimeInterval: 1)
             try shot("29-arama-bos")

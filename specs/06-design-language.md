@@ -135,11 +135,10 @@ TabView {
   segment. Altın türleri her listede bilinenden az bilinene sıralanır (`GoldKind` sırası).
 - Tutar alanları (`AmountField`) yazarken binlikleri ayırır: 41114 → 41.114; imleç yerinde kalır. Yüzde ve ay alanları
   hariç.
-- Metin alanı olan her formda klavyenin üstünde "Bitti" vardır (`keyboardDone()`); hızlı eklemede çiplerin yanında.
-- Klavye açıkken (tutar ya da satıcı odaklı) kategori çipleri klavyenin üstünde
-  durur (`safeAreaBar`; `.keyboard` araç çubuğu yarım sayfada görünmüyor): yarım sayfada
-  kategori bölümü klavyenin altında kaldığı için. Akış: + → tutar yaz → çip → Kaydet,
-  klavye hiç kapanmadan.
+- Metin alanı olan her formda klavyenin üstünde "Bitti" vardır (`keyboardDone()`; işlem formunda
+  `safeAreaBar`, çünkü `.keyboard` araç çubuğu yarım sayfada görünmüyor).
+- Klavyenin üstünde kategori çipleri yoktur (2026-11-30): form'daki Kategori bölümüyle aynı satır
+  iki kez görünüyordu. Kategori bölümü tutar ve satıcının hemen altında; büyük sayfada klavye açıkken de görünür.
 - Öneri ve kategori çipleri aynı sistem biçimi: `.bordered` + `.capsule`; elle
   arka plan çizilmez.
 - Kilit ekranı / Denetim Merkezi / Eylem Butonu: `ControlWidget` ile

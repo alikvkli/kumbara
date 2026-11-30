@@ -21,8 +21,8 @@ eklenecek faiz ve vergi, ve hep asgari ödenirse borcun kaç ayda, kaç lira mal
   tablo (29 Kasım 2026'da okundu). Yalnız bugünün oranı kullanılır; 2026 öncesi tutulmaz.
   Kurumsal kart, nakit avans ve yabancı para kart kapsam dışı.
 - **Vergi:** faizin %15'i KKDF + %15'i BSMV.
-- **Asgari ödeme (BDDK, 1 Ekim 2026):** kart limiti ₺100.000 ve altı → dönem borcunun %20'si,
-  üstü → %40. Hesaplarda limit alanı olmadığı için kullanıcı ekranda seçer (varsayılan %20).
+- **Asgari ödeme (BDDK 19 Kasım 2026, 11605 sayılı karar; 1 Ekim kararını değiştirir):** kart limiti
+  ₺100.000 ve altı → dönem borcunun %20'si, ₺100.000 üstü–₺200.000 dahil → %30, ₺200.000 üstü → %40. Hesaplarda limit alanı olmadığı için kullanıcı ekranda seçer (varsayılan %20).
 - **Faiz:** asgari ya da fazlası ödenirse ödenmeyen kısma akdi faiz. Asgariden az ödenirse eksik
   kalan (asgari − ödenen) kısma gecikme faizi, geri kalana akdi faiz.
 - **Kartın kendi oranı:** bankalar tavanın altında faiz alabilir; kullanıcı ekstredeki aylık
@@ -73,4 +73,4 @@ Yalnız TL kartta ve ödenmemiş ekstre varken; bağlantıda "+₺641 faiz".
 - **F3:** Kartın oranı ve limit seçimi yedeğe girmiyor (UserDefaults).
 - **F4:** ₺100 kapanış eşiği ve 30 günlük dönem varsayımı (bankalar faizi gün gün ve kesimden
   kesime hesaplar; sonuç "yaklaşık").
-- **F5:** Son dilim gecikme faizi %4,38 TCMB tablosundan doğrulandı (2026-11-29).
+- **F5:** Son dilim gecikme faizi %4,38 (4,55 → 4,38) TCMB tablosundan (2026-11-29) ve basından doğrulandı.

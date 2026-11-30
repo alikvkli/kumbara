@@ -66,14 +66,15 @@ final class CaptureUITests: XCTestCase {
         XCTAssertTrue(amount.waitForExistence(timeout: 5))
         XCTAssertEqual(amount.value as? String, "42,00")
         shot(app, "hareket-duzenle")
-        amount.tap()
+        // Alan sağa yaslı: imleç sona düşsün diye sağ kenara dokunulur.
+        amount.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "55")
         app.buttons["keyboard.done"].firstMatch.tap()
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         XCTAssertTrue(first.label.contains("55,00"), first.label)
 
-        app.buttons["Görüntüyü büyüt"].firstMatch.tap()
+        app.buttons["Görüntü"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Görüntü"].waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1)
         shot(app, "buyuk-gorsel")

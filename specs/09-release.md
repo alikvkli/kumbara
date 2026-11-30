@@ -156,7 +156,10 @@ Uygulama bu verileri ağdan almaz; her sürümde elle güncellenir ve testlerle 
 - [ ] **TÜFE** (`CPIData.swift`): TÜİK her ayın 3'ünde bir önceki ayı açıklar. Şu an Ekim 2026'ya kadar;
       Kasım 2026 verisi 3 Aralık 2026'da. Yeni ayın 12 aylık ortalama değişimi `RentIncreaseTests`'e eklenir
       (TÜİK bülteniyle karşılaştırma).
-- [ ] **Kart faizi tavanları** (`CardInterestRates.history`): TCMB her ay duyurabilir; şu an 1 Aralık 2026
-      tablosu son.
-- [ ] **Asgari ödeme oranı** (`MinimumPaymentRule`): BDDK 1 Ekim 2026 kararı (₺100.000 eşiği, %20/%40).
+- [x] **Kart faizi tavanları** (`CardInterestRates.history`): TCMB her ay duyurabilir; şu an 1 Aralık 2026
+      tablosu son. En üst dilimin gecikme faizi %4,38 TCMB tablosundan doğrulandı (29 Kasım 2026); sonraki
+      duyurular her sürümde kontrol edilir.
+- [x] **Asgari ödeme oranı** (`MinimumPaymentRule`): BDDK 19 Kasım 2026, 11605 sayılı karar
+      (₺100.000 ve altı %20, ₺200.000'e kadar %30, üstü %40). Yürürlük/geçiş tarihi haberlerde yok;
+      resmî metinden teyit edilmeli.
 - [ ] **KKDF / BSMV** oranları (kart ve ihtiyaç/taşıt kredisi %15 + %15).

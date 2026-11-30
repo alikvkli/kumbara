@@ -267,204 +267,293 @@ fileprivate struct MultiDraftReview: View {
     @State private var rows: [Row] = []
     @State private var account: LedgerAccount?
     @State private var didLoad = false
+    @State private var showsImage = false
     @State private var saveFailed = false
     @Query(filter: #Predicate<LedgerAccount> { !$0.isArchived }, sort: \LedgerAccount.sortIndex)
     private var accounts: [LedgerAccount]
 
-    struct Row: Identifiable, Hashable {
+    /// Onaydaki bir hareket; dokunup düzenlenebilir.
+    struct Row: Identifiable {
         let id: Int
-        let kind: TransactionKind
-        let boxes: [TextBox]
-        var amount: Decimal?
+        var kind: TransactionKind
+        var amount: Decimal
         var merchant: String
         var date: Date
-        /// Tarih ekranda okunamadı; kullanıcı düzenleyince kalkar.
-        var isDateUncertain: Bool
+        /// Tarih görüntüden okunamadı (üstteki hareketten ya da bugünden tahmin); düzenlenince kalkar.
+        var dateIsUncertain: Bool
         var category: LedgerCategory?
         var include: Bool
         var isDuplicate: Bool
+        let boxes: [TextBox]
     }
 
     private var store: LedgerStore { LedgerStore(context: context) }
+    private var selected: [Row] { rows.filter { $0.include && $0.amount > 0 } }
+    private var currency: CurrencyCode { account?.currency ?? .TRY }
+    private var isAllIncluded: Bool { rows.allSatisfy(\.include) }
 
     var body: some View {
         List {
-            if let preview = review.preview {
-                Section {
-                    CaptureRegionView(image: preview, boxes: rows.flatMap(\.boxes), margin: 0.06, maxHeight: 300)
-                        .listRowInsets(EdgeInsets())
-                }
-            }
             Section {
                 Picker("Hesap", selection: $account) {
-                    ForEach(accounts) { Text(verbatim: $0.name).tag(Optional($0)) }
-                }
-            }
-            Section {
-                ForEach($rows) { $row in
-                    HStack(spacing: 12) {
-                        Toggle(isOn: $row.include) { Text("Ekle") }
-                            .labelsHidden()
-                            .accessibilityLabel(Text(verbatim: row.merchant.isEmpty ? String(localized: "Açıklama yok") : row.merchant))
-                        NavigationLink(value: row.id) { label(row) }
-                            .accessibilityIdentifier("review.row.\(row.id)")
+                    ForEach(accounts) { account in
+                        Label { Text(verbatim: account.name) } icon: { Image(systemName: account.kind.systemImage) }
+                            .tag(Optional(account))
                     }
                 }
-            } header: {
-                Text("\(rows.count) hareket bulundu")
             } footer: {
-                Text("Düzenlemek için harekete dokun. Daha önce kaydedilmiş olabilecekler seçili gelmez.")
+                Text("Seçtiğin hareketler bu hesaba yazılır.")
+            }
+
+            Section {
+                ForEach($rows) { $row in
+                    RowView(row: $row, preview: review.preview, currency: currency)
+                }
+            } header: {
+                HStack {
+                    Text("\(rows.count) hareket")
+                    Spacer()
+                    Button(isAllIncluded ? "Hiçbirini seçme" : "Tümünü seç") {
+                        let all = !isAllIncluded
+                        for index in rows.indices { rows[index].include = all }
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .textCase(nil)
+                }
+            } footer: {
+                totals
             }
         }
         .navigationTitle("Hareketler")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .navigationDestination(for: Int.self) { id in
-            if let index = rows.firstIndex(where: { $0.id == id }) {
-                CapturedRowEditor(row: $rows[index], preview: review.preview, currency: account?.currency ?? .TRY)
-            }
-        }
         .toolbar {
+            if review.preview != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Görüntü", systemImage: "photo") { showsImage = true }
+                }
+            }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Ekle (\(included.count))", action: save)
+                Button(selected.isEmpty ? "Ekle" : "Ekle (\(selected.count))", action: save)
                     .primaryActionStyle()
-                    .disabled(included.isEmpty || account == nil)
+                    .disabled(selected.isEmpty || account == nil)
                     .accessibilityIdentifier("review.save")
             }
         }
+        .sheet(isPresented: $showsImage) {
+            if let preview = review.preview {
+                CaptureImageViewer(image: preview,
+                                   highlights: rows.flatMap(\.boxes).map { .init(box: $0, lowConfidence: false) })
+            }
+        }
         .alert("Bazı hareketler kaydedilemedi", isPresented: $saveFailed) { Button("Tamam", role: .cancel) {} }
-        .onChange(of: rows.map { [$0.merchant, "\($0.amount ?? 0)", "\($0.date)"] }) { _, _ in refreshDuplicates() }
+        .onChange(of: rows.map { [$0.merchant, "\($0.amount)", "\($0.date)"] }) { _, _ in refreshDuplicates() }
         .task {
             guard !didLoad else { return }
             didLoad = true
             account = (try? store.defaultAccount()) ?? accounts.first
-            rows = review.result.drafts.enumerated().map { index, draft in
+            rows = review.result.drafts.enumerated().compactMap { index, draft in
+                guard let amount = draft.amount?.value else { return nil }
                 let merchant = draft.merchant?.value ?? ""
                 let category = draft.kind == .transfer ? nil
                     : ((try? store.suggestedCategory(forMerchant: merchant)) ?? draft.categoryKey.flatMap { try? store.category(seedKey: $0) })
-                var row = Row(id: index, kind: draft.kind, boxes: draft.amount?.boxes ?? [], amount: draft.amount?.value,
-                              merchant: merchant, date: draft.date.value, isDateUncertain: draft.date.isLowConfidence,
-                              category: category, include: true, isDuplicate: false)
-                row.isDuplicate = isDuplicate(row)
-                row.include = !row.isDuplicate
-                return row
+                let duplicate = isDuplicate(amount: amount, date: draft.date.value, merchant: merchant)
+                return Row(id: index, kind: draft.kind, amount: amount, merchant: merchant, date: draft.date.value,
+                           dateIsUncertain: draft.date.isLowConfidence, category: category,
+                           include: !duplicate, isDuplicate: duplicate, boxes: draft.amount?.boxes ?? [])
             }
         }
     }
 
-    private var included: [Row] { rows.filter { $0.include && ($0.amount ?? 0) > 0 } }
-
-    private func label(_ row: Row) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: row.merchant.isEmpty ? String(localized: "Açıklama yok") : row.merchant).lineLimit(2)
-                HStack(spacing: 4) {
-                    Text(row.date, format: .dateTime.day().month(.abbreviated))
-                    if row.isDateUncertain { Text("· tarihi kontrol et").foregroundStyle(.orange) }
-                    if let category = row.category { Text(verbatim: "· \(category.name)") }
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                if row.isDuplicate {
-                    Text("Daha önce kaydedilmiş olabilir").font(.footnote).foregroundStyle(.orange)
-                }
-            }
-            Spacer()
-            if let amount = row.amount { AmountText(Money(amount, account?.currency ?? .TRY), kind: row.kind) }
-        }
-    }
-
-    private func isDuplicate(_ row: Row) -> Bool {
-        guard let amount = row.amount else { return false }
-        return ((try? store.entries(around: row.date)) ?? []).contains {
-            DuplicateCheck.isLikelyDuplicate(amount: amount, date: row.date, merchant: row.merchant, existing: $0, calendar: .current)
+    private func isDuplicate(amount: Decimal, date: Date, merchant: String) -> Bool {
+        ((try? store.entries(around: date)) ?? []).contains {
+            DuplicateCheck.isLikelyDuplicate(amount: amount, date: date, merchant: merchant, existing: $0, calendar: .current)
         }
     }
 
     /// Düzenlenen satırda uyarı güncellenir; kullanıcının ekleme seçimi değiştirilmez.
     private func refreshDuplicates() {
         for index in rows.indices {
-            let duplicate = isDuplicate(rows[index])
+            let duplicate = isDuplicate(amount: rows[index].amount, date: rows[index].date, merchant: rows[index].merchant)
             if rows[index].isDuplicate != duplicate { rows[index].isDuplicate = duplicate }
+        }
+    }
+
+    /// Seçililerin toplamı: "Çıkış −₺42.131,86 · Giriş +₺172.090,28".
+    @ViewBuilder
+    private var totals: some View {
+        let out = selected.filter { $0.kind != .income }.map(\.amount).reduce(0, +)
+        let into = selected.filter { $0.kind == .income }.map(\.amount).reduce(0, +)
+        VStack(alignment: .leading, spacing: 4) {
+            if !selected.isEmpty {
+                HStack(spacing: 4) {
+                    if out > 0 { Text("Çıkış \(Money(-out, currency).formatted(locale: locale))") }
+                    if out > 0 && into > 0 { Text(verbatim: "·") }
+                    if into > 0 { Text("Giriş \(Money(into, currency).formatted(locale: locale, sign: .always))") }
+                }
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+            }
+            Text("Düzeltmek için harekete dokun. Daha önce kaydedilmiş olabilecekler seçili gelmez.")
         }
     }
 
     private func save() {
         guard let account else { return }
         var failed: Set<Int> = []
-        for row in included {
-            guard let amount = row.amount else { continue }
+        let chosen = selected
+        for row in chosen {
             let category = row.category.flatMap { CategoryKind(row.kind) == $0.kind ? $0 : nil }
-            let draft = TransactionDraft(kind: row.kind, amount: amount, date: row.date,
+            let draft = TransactionDraft(kind: row.kind, amount: row.amount, date: row.date,
                                          account: account.ref, category: category?.ref, merchant: row.merchant)
             do { try store.save(draft, origin: .ocr) } catch { failed.insert(row.id) }
         }
         guard failed.isEmpty else {
             // Kaydedilenler listeden çıkar ki ikinci denemede iki kez eklenmesin.
-            rows.removeAll { $0.include && !failed.contains($0.id) }
+            let saved = Set(chosen.map(\.id)).subtracting(failed)
+            rows.removeAll { saved.contains($0.id) }
             saveFailed = true
             return
         }
         dismiss()
     }
-}
 
-/// Okunan bir hareketin düzenlenmesi; üstte yalnız o satırın görüntüsü durur.
-private struct CapturedRowEditor: View {
-    @Binding var row: MultiDraftReview.Row
-    let preview: CGImage?
-    let currency: CurrencyCode
-    @Environment(\.locale) private var locale
-    @State private var amountText = ""
-    @State private var didLoad = false
+    /// Solda seçim işareti (ayrı dokunma hedefi), satırın geri kalanı düzenlemeye götürür.
+    private struct RowView: View {
+        @Binding var row: Row
+        let preview: CGImage?
+        let currency: CurrencyCode
 
-    var body: some View {
-        Form {
-            if let preview, !row.boxes.isEmpty {
-                Section {
-                    CaptureRegionView(image: preview, boxes: row.boxes, margin: 0.06, maxHeight: 180, showsZoomIcon: false)
-                        .listRowInsets(EdgeInsets())
-                }
-            }
-            Section {
-                HStack(alignment: .firstTextBaseline) {
-                    AmountField("Tutar", text: $amountText)
-                        .font(.title2.weight(.semibold))
-                        .monospacedDigit()
-                        .accessibilityIdentifier("row.amount")
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                    Text(verbatim: currency.rawValue).foregroundStyle(.secondary)
-                }
-                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-                TextField("Satıcı", text: $row.merchant).accessibilityIdentifier("row.merchant")
-                DatePicker("Tarih", selection: Binding(
-                    get: { row.date }, set: { row.date = $0; row.isDateUncertain = false }), displayedComponents: .date)
-                NavigationLink {
-                    CategoryPicker(kind: CategoryKind(row.kind) ?? .expense, selection: $row.category)
+        var body: some View {
+            HStack(spacing: 12) {
+                Button {
+                    row.include.toggle()
                 } label: {
-                    LabeledContent("Kategori") { Text(verbatim: row.category?.path ?? "—") }
+                    Image(systemName: row.include ? "checkmark.circle.fill" : "circle")
+                        .font(.title2)
+                        .foregroundStyle(row.include ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                        .contentTransition(.symbolEffect(.replace))
                 }
-            } footer: {
-                if row.isDateUncertain { Text("Bu hareketin tarihi ekranda görünmüyor; üstteki harekete bakılarak tahmin edildi.") }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text(row.include ? "Seçili" : "Seçili değil"))
+
+                NavigationLink {
+                    RowEditor(row: $row, preview: preview, currency: currency)
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: row.merchant.isEmpty ? String(localized: "Açıklama yok") : row.merchant)
+                                .lineLimit(1)
+                                .foregroundStyle(row.merchant.isEmpty ? .secondary : .primary)
+                            detail
+                        }
+                        Spacer(minLength: 8)
+                        AmountText(Money(row.amount, currency), kind: row.kind)
+                            .lineLimit(1)
+                            .layoutPriority(1)
+                    }
+                }
+                .accessibilityIdentifier("review.row.\(row.id)")
             }
+            .opacity(row.include ? 1 : 0.55)
         }
-        .formStyle(.grouped)
-        .keyboardDone()
-        .navigationTitle("Hareketi düzenle")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .onChange(of: amountText) { _, text in
+
+        /// "30 Kas · Ulaşım"; tarih okunamadıysa turuncu ve ünlemli, olası tekrar ayrıca belirtilir.
+        private var detail: some View {
+            HStack(spacing: 4) {
+                if row.dateIsUncertain {
+                    Image(systemName: "exclamationmark.circle")
+                        .foregroundStyle(.orange)
+                        .accessibilityLabel(Text("Tarih okunamadı"))
+                }
+                Text(row.date, format: .dateTime.day().month(.abbreviated))
+                    .foregroundStyle(row.dateIsUncertain ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                if let category = row.category {
+                    Text(verbatim: "· \(category.name)")
+                }
+                if row.isDuplicate {
+                    Text("· kayıtlı olabilir").foregroundStyle(.orange)
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        }
+    }
+
+    /// Tek hareketin düzeltilmesi: açıklama, tutar, tür, tarih, kategori.
+    private struct RowEditor: View {
+        @Binding var row: Row
+        let preview: CGImage?
+        let currency: CurrencyCode
+        @Environment(\.locale) private var locale
+        @State private var amountText = ""
+        @State private var didLoad = false
+
+        var body: some View {
+            Form {
+                if let preview, !row.boxes.isEmpty {
+                    Section {
+                        CaptureRegionView(image: preview, boxes: row.boxes, margin: 0.06, maxHeight: 180, showsZoomIcon: false)
+                            .listRowInsets(EdgeInsets())
+                    }
+                }
+                Section {
+                    TextField("Açıklama", text: $row.merchant)
+                    LabeledContent("Tutar (\(currency.rawValue))") {
+                        AmountField("Tutar", text: $amountText)
+                            .accessibilityIdentifier("row.amount")
+                            .multilineTextAlignment(.trailing)
+                            .monospacedDigit()
+                            #if os(iOS)
+                            .keyboardType(.decimalPad)
+                            #endif
+                    }
+                    Picker("Tür", selection: $row.kind) {
+                        Text("Gider").tag(TransactionKind.expense)
+                        Text("Gelir").tag(TransactionKind.income)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                Section {
+                    DatePicker("Tarih", selection: Binding(get: { row.date }, set: { row.date = $0; row.dateIsUncertain = false }),
+                               displayedComponents: .date)
+                    NavigationLink {
+                        CategoryPicker(kind: CategoryKind(row.kind) ?? .expense, selection: $row.category)
+                    } label: {
+                        LabeledContent("Kategori") { Text(verbatim: row.category?.path ?? "—") }
+                    }
+                } footer: {
+                    if row.dateIsUncertain {
+                        Text("Tarih görüntüden okunamadı, tahmin edildi; kontrol et.")
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .keyboardDone()
+            .navigationTitle("Hareket")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .task {
+                guard !didLoad else { return }
+                didLoad = true
+                amountText = AmountInput(locale: locale).text(row.amount, fractionDigits: 2...2)
+            }
+            // Her tuşta listeyi yeniden çizdirmek hızlı yazımda rakam düşürebiliyordu: yazma durunca ve çıkarken aktarılır.
+            .task(id: amountText) {
+                try? await Task.sleep(for: .milliseconds(400))
+                if !Task.isCancelled { commitAmount() }
+            }
+            .onDisappear(perform: commitAmount)
+        }
+
+        private func commitAmount() {
             guard didLoad else { return }
-            row.amount = AmountParser(locale: locale).parse(text)
-        }
-        .onAppear {
-            guard !didLoad else { return }
-            amountText = row.amount.map { AmountInput(locale: locale).text($0, fractionDigits: 2...2) } ?? ""
-            didLoad = true
+            // Alan boşsa tutar da boştur: eski tutarla sessizce kaydedilmesin.
+            let amount = max(AmountParser(locale: locale).parse(amountText) ?? 0, 0)
+            if row.amount != amount { row.amount = amount }
         }
     }
 }

@@ -28,7 +28,7 @@ public struct CardInterestRates: Hashable, Sendable {
 
     /// Yeniden eskiye. Yeni tablo geldiğinde başa eklenir.
     public static let history: [CardInterestRates] = [
-        // 1 Aralık 2026: referans oran %2,94 (TCMB tablosu, 29 Kasım 2026'da okundu).
+        // 1 Aralık 2026: referans oran %3,11 → %2,94 (TCMB tablosu, 29 Kasım 2026'da okundu).
         CardInterestRates(effective: LedgerMonth(year: 2026, month: 12), tiers: [
             Tier(upTo: 30_000, contractual: Decimal(string: "0.0308")!, late: Decimal(string: "0.0338")!),
             Tier(upTo: 180_000, contractual: Decimal(string: "0.0358")!, late: Decimal(string: "0.0388")!),
@@ -49,15 +49,27 @@ public struct CardInterestRates: Hashable, Sendable {
     }
 }
 
-/// Asgari ödeme oranı (BDDK, 1 Ekim 2026 kararı): kart limiti ₺100.000 ve altı %20, üstü %40.
+/// Asgari ödeme oranı (BDDK 19 Kasım 2026, 11605 sayılı karar; 1 Ekim kararını değiştirir): kart
+/// limiti ₺100.000 ve altı %20, ₺100.000 üstü–₺200.000 dahil %30, ₺200.000 üstü %40.
 public enum MinimumPaymentRule: String, Hashable, Sendable, CaseIterable, Codable {
     case standard
+    case middle
     case high
 
-    public var ratio: Decimal { self == .standard ? Decimal(string: "0.2")! : Decimal(string: "0.4")! }
-    public static let limitThreshold: Decimal = 100_000
+    public var ratio: Decimal {
+        switch self {
+        case .standard: Decimal(string: "0.2")!
+        case .middle: Decimal(string: "0.3")!
+        case .high: Decimal(string: "0.4")!
+        }
+    }
 
-    public init(limit: Decimal) { self = limit > Self.limitThreshold ? .high : .standard }
+    public static let limitThreshold: Decimal = 100_000
+    public static let upperLimitThreshold: Decimal = 200_000
+
+    public init(limit: Decimal) {
+        self = limit <= Self.limitThreshold ? .standard : limit <= Self.upperLimitThreshold ? .middle : .high
+    }
 }
 
 /// Kart limiti (specs/11 §6). Taksitli alımda tutarın tamamı limitten düşer; ödenen taksit limiti açar.

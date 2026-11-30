@@ -1,5 +1,6 @@
 #if os(iOS)
 import KumbaraCore
+import OSLog
 import SwiftUI
 import VisionKit
 
@@ -13,7 +14,13 @@ struct LiveReceiptScanner: View {
     /// DataScanner bu cihazda var ve kamera izni verilmiş mi.
     static var isAvailable: Bool { DataScannerViewController.isSupported && DataScannerViewController.isAvailable }
 
-    let onCapture: (Data) -> Void
+    /// Çekilen fotoğraf; çekilemezse kameranın o ana dek canlı okuduğu satırlar.
+    enum Capture {
+        case photo(Data)
+        case text([TextLine])
+    }
+
+    let onCapture: (Capture) -> Void
     let onUseDocumentCamera: () -> Void
     let onCancel: () -> Void
 
@@ -45,7 +52,8 @@ struct LiveReceiptScanner: View {
                     .font(.footnote)
             }
             .padding(20)
-            .glassEffect(.regular, in: .rect(cornerRadius: 28))
+            // Ekranın köşesine eşmerkezli (specs/06 §6.2): sabit yarıçap cihaz köşesiyle uyuşmuyordu.
+            .glassEffect(.regular, in: ConcentricRectangle())
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
         }
@@ -81,7 +89,10 @@ struct LiveReceiptScanner: View {
         Task {
             defer { isCapturing = false }
             if let data = await handle.capture() {
-                onCapture(data)
+                onCapture(.photo(data))
+            } else if !handle.lastLines.isEmpty {
+                // Bazı cihazlarda capturePhoto() hata veriyor; toplam zaten okunduysa kullanıcı takılmasın.
+                onCapture(.text(handle.lastLines))
             } else {
                 captureFailed = true
             }
@@ -94,10 +105,27 @@ struct LiveReceiptScanner: View {
 @Observable
 final class ScannerHandle {
     @ObservationIgnored fileprivate weak var controller: DataScannerViewController?
+    /// Son karede tanınan satırlar (fotoğraf çekilemezse yedek).
+    @ObservationIgnored fileprivate(set) var lastLines: [TextLine] = []
+    private static let log = Logger(subsystem: "Kumbara", category: "LiveScan")
 
+    /// Fotoğrafı çeker; odak/pozlama anındaki geçici hatalar için bir kez daha dener.
     func capture() async -> Data? {
-        guard let controller, let image = try? await controller.capturePhoto() else { return nil }
-        return image.jpegData(compressionQuality: 0.9)
+        guard let controller else {
+            Self.log.error("capturePhoto: tarayıcı denetleyicisi yok")
+            return nil
+        }
+        for attempt in 1...2 {
+            do {
+                let image = try await controller.capturePhoto()
+                if let data = image.jpegData(compressionQuality: 0.9) { return data }
+                Self.log.error("capturePhoto: JPEG üretilemedi")
+            } catch {
+                Self.log.error("capturePhoto deneme \(attempt): \(String(describing: error), privacy: .public)")
+            }
+            if attempt == 1 { try? await Task.sleep(for: .milliseconds(300)) }
+        }
+        return nil
     }
 }
 
@@ -127,14 +155,16 @@ private struct ScannerView: UIViewControllerRepresentable {
         controller.stopScanning()
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator(onStatus: onStatus) }
+    func makeCoordinator() -> Coordinator { Coordinator(handle: handle, onStatus: onStatus) }
 
     @MainActor
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         private var guide = LiveScanGuide()
+        private let handle: ScannerHandle
         private let onStatus: (LiveScanGuide.Status) -> Void
 
-        init(onStatus: @escaping (LiveScanGuide.Status) -> Void) {
+        init(handle: ScannerHandle, onStatus: @escaping (LiveScanGuide.Status) -> Void) {
+            self.handle = handle
             self.onStatus = onStatus
         }
 
@@ -150,7 +180,8 @@ private struct ScannerView: UIViewControllerRepresentable {
             update(dataScanner, allItems)
         }
 
-        /// Ekran koordinatlarındaki yazı kutuları 0…1'e indirgenir (TextBox, sol üst orijin).
+        /// Ekran koordinatlarındaki yazı kutuları 0…1'e indirgenir (TextBox, sol üst orijin). Birden çok
+        /// satırlık öğe satırlara bölünür; kutusu satır sayısına eşit dilimlenir (ayrıştırıcı satır ister).
         private func update(_ scanner: DataScannerViewController, _ items: [RecognizedItem]) {
             let size = scanner.view.bounds.size
             guard size.width > 0, size.height > 0 else { return }
@@ -165,7 +196,13 @@ private struct ScannerView: UIViewControllerRepresentable {
                                       box: TextBox(x: minX / size.width, y: minY / size.height,
                                              width: (maxX - minX) / size.width, height: (maxY - minY) / size.height))
             }
-            onStatus(guide.observe(lines))
+            let status = guide.observe(lines)
+            // Yedek için toplamın okunduğu kareler saklanır; titreyen boş kare iyi okumayı ezmesin.
+            switch status {
+            case .steadying, .found: if lines.count >= handle.lastLines.count / 2 { handle.lastLines = lines }
+            case .empty, .searching: break
+            }
+            onStatus(status)
         }
     }
 }

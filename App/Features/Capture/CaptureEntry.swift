@@ -39,9 +39,14 @@ struct CaptureEntry: ViewModifier {
                 // Canlı tarama açıksa ve cihaz destekliyorsa önce o; "Belge kamerasıyla çek" ile ya da
                 // destek yoksa bugünkü belge kamerası.
                 if liveScan, LiveReceiptScanner.isAvailable, !usesDocumentCamera {
-                    LiveReceiptScanner { data in
+                    LiveReceiptScanner { capture in
                         session.requestedSource = nil
-                        Task { await session.process(data: data, contentType: .jpeg) }
+                        Task {
+                            switch capture {
+                            case .photo(let data): await session.process(data: data, contentType: .jpeg)
+                            case .text(let lines): await session.process(lines: lines)
+                            }
+                        }
                     } onUseDocumentCamera: {
                         usesDocumentCamera = true
                     } onCancel: {
