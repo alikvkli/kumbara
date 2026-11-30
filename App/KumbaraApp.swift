@@ -1,4 +1,5 @@
 import Combine
+import CoreData
 import KumbaraCore
 import KumbaraData
 import SwiftData
@@ -31,6 +32,8 @@ struct KumbaraApp: App {
             do {
                 let candidate = try KumbaraContainer.make(inMemory: isUITesting, iCloudSync: sync)
                 try LedgerSeeder.seedIfNeeded(candidate.mainContext)
+                // Birleştirme başarısız olursa açılış engellenmez; sonraki turda yeniden denenir.
+                try? SeedMerger.merge(candidate.mainContext)
                 opened = candidate
             } catch {
                 failure = error
@@ -153,12 +156,26 @@ struct RootView: View {
             }
             if let link = BudgetMonitor.shared.pendingLink { BudgetMonitor.shared.onLink?(link) }
         }
+        // iCloud'dan inen mükerrer tohum kayıtları birleşir (specs/09 §1.1). Ayrı bağlam: açık bir
+        // düzenleyicinin kaydedilmemiş değişiklikleri kazara kaydedilmesin.
+        .onReceive(NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange)
+            .debounce(for: .seconds(2), scheduler: RunLoop.main)) { _ in
+            guard ICloudSync.isEnabled else { return }
+            let background = ModelContext(context.container)
+            try? SeedMerger.merge(background)
+            try? RecurringMerger.merge(background)
+        }
         // Vadesi gelen tekrarlar taslak olur ve sıradaki vadelerin hatırlatması kurulur (REQ-L7).
         .onChange(of: scenePhase, initial: true) { _, phase in
             #if os(iOS)
             if phase == .background { BackgroundRefresh.schedule() }
             #endif
             guard phase == .active else { return }
+            let background = ModelContext(context.container)
+            if ICloudSync.isEnabled {
+                try? SeedMerger.merge(background)
+                try? RecurringMerger.merge(background)
+            }
             let store = RecurringStore(context: context)
             _ = try? store.generateDrafts()
             if let rules = try? store.rules() { Reminders.schedule(rules) }

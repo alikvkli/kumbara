@@ -259,7 +259,7 @@ private struct DebtEntrySheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Tutar", text: $amountText)
+                    AmountField("Tutar", text: $amountText)
                         .font(.title2.weight(.semibold))
                         .monospacedDigit()
                         #if os(iOS)
@@ -275,6 +275,7 @@ private struct DebtEntrySheet: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle(title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -289,8 +290,7 @@ private struct DebtEntrySheet: View {
             .onAppear {
                 accountID = accountID ?? usable.first?.id
                 if kind == .settlement, amountText.isEmpty {
-                    amountText = abs(balance).formattedNumber(locale: locale, fractionDigits: 0...2)
-                        .replacingOccurrences(of: locale.groupingSeparator ?? "", with: "")
+                    amountText = AmountInput(locale: locale).text(abs(balance), fractionDigits: 0...2)
                 }
             }
         }
@@ -342,6 +342,7 @@ struct PersonEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle("Kişi ekle")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -471,7 +472,7 @@ struct SplitSheet: View {
                                         .formatted(locale: locale))
                                         .foregroundStyle(.secondary).monospacedDigit()
                                 } else {
-                                    TextField(mode == .amount ? "₺" : "%", text: Binding(
+                                    AmountField(mode == .amount ? "₺" : "%", text: Binding(
                                         get: { values[person.id] ?? "" }, set: { values[person.id] = $0 }))
                                         .multilineTextAlignment(.trailing)
                                         .monospacedDigit()
@@ -498,6 +499,7 @@ struct SplitSheet: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle("Böl")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -531,8 +533,7 @@ struct SplitSheet: View {
         if amounts.count > 1 || amounts.first != DebtMath.equalShares(total: total, others: existing.count).each {
             mode = .amount
             for record in existing {
-                values[record.personID] = record.amount.formattedNumber(locale: locale, fractionDigits: 0...2)
-                    .replacingOccurrences(of: locale.groupingSeparator ?? "", with: "")
+                values[record.personID] = AmountInput(locale: locale).text(record.amount, fractionDigits: 0...2)
             }
         }
     }

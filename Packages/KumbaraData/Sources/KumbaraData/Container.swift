@@ -90,17 +90,22 @@ public enum KumbaraContainer {
 /// Tekrar çağrılması güvenlidir; mevcut seed anahtarları yeniden oluşturulmaz.
 @MainActor
 public enum LedgerSeeder {
-    public static func seedIfNeeded(_ context: ModelContext, locale: Locale = .current) throws {
+    static let cashAccountKey = "cash"
+
+    public static func seedIfNeeded(_ context: ModelContext, locale: Locale = .current, now: Date = .now) throws {
         let existingKeys = Set(try context.fetch(FetchDescriptor<LedgerCategory>()).compactMap(\.seedKey))
 
         for (index, seed) in DefaultCategories.all.enumerated() where !existingKeys.contains(seed.key) {
             let parent = LedgerCategory(name: seed.name(for: locale), kind: seed.kind, symbol: seed.symbol ?? "",
                                         color: seed.color, seedKey: seed.key, sortIndex: index)
+            parent.seededAt = now
             context.insert(parent)
             for (childIndex, child) in seed.children.enumerated() where !existingKeys.contains(child.key) {
-                context.insert(LedgerCategory(name: child.name(for: locale), kind: child.kind,
+                let category = LedgerCategory(name: child.name(for: locale), kind: child.kind,
                                               symbol: child.symbol ?? "", color: child.color,
-                                              parent: parent, seedKey: child.key, sortIndex: childIndex))
+                                              parent: parent, seedKey: child.key, sortIndex: childIndex)
+                category.seededAt = now
+                context.insert(category)
             }
         }
 
@@ -111,9 +116,17 @@ public enum LedgerSeeder {
             category.symbol = update.to
         }
 
-        if try context.fetchCount(FetchDescriptor<LedgerAccount>()) == 0 {
+        let accounts = try context.fetch(FetchDescriptor<LedgerAccount>(sortBy: [SortDescriptor(\.createdAt)]))
+        if accounts.isEmpty {
             let name = locale.language.languageCode?.identifier == "tr" ? "Nakit" : "Cash"
-            context.insert(LedgerAccount(name: name, kind: .cash, currency: .TRY))
+            let cash = LedgerAccount(name: name, kind: .cash, currency: .TRY)
+            cash.seedKey = cashAccountKey
+            cash.createdAt = now
+            context.insert(cash)
+        } else if !accounts.contains(where: { $0.seedKey != nil }) {
+            // Anahtar eklenmeden önce tohumlanan (ya da eski yedekten gelen) Nakit hesabı.
+            accounts.first { $0.kind == .cash && $0.currency == .TRY && $0.sortIndex == 0 && ["Nakit", "Cash"].contains($0.name) }?
+                .seedKey = cashAccountKey
         }
 
         if context.hasChanges { try context.save() }

@@ -57,9 +57,6 @@ struct TransactionEditor: View {
 
     /// Yarım sayfada klavye açıkken kategori bölümü klavyenin altında kalır; çipler klavyenin
     /// hemen üstünde de durur ki tutar → kategori → Kaydet akışı klavye kapanmadan bitsin (REQ-L4).
-    /// Odağa bağlı değildir: klavye araç çubuğu odak değişirken yeniden kurulursa alan odağı bir an
-    /// kaybeder ve açılışta yazılan ilk karakterler düşer (QuickAddUITests). Çubuk zaten yalnız
-    /// klavye açıkken görünür.
     private var showsKeyboardCategories: Bool { kind != .transfer }
 
     /// Kartla yapılan yeni giderde taksit seçilebilir (REQ-L9).
@@ -153,22 +150,12 @@ struct TransactionEditor: View {
             #endif
             #if os(iOS)
             .toolbarTitleMenu { kindPicker }
+            // `.keyboard` araç çubuğu yarım yükseklikteki bu sayfada hiç görünmüyordu; çubuk güvenli alana konur.
+            .safeAreaBar(edge: .bottom) {
+                if focus != nil { keyboardBar }
+            }
             #endif
             .toolbar {
-                #if os(iOS)
-                if showsKeyboardCategories {
-                    ToolbarItem(placement: .keyboard) {
-                        CategoryChips(categories: chipCategories, selection: category) { picked in
-                            category = picked == category ? nil : picked
-                            categoryIsSuggested = false
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel(Text("Kategori"))
-                    }
-                    .sharedBackgroundVisibility(.hidden)
-                }
-                #endif
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Vazgeç", role: .cancel) { dismiss() }
                 }
@@ -211,6 +198,30 @@ struct TransactionEditor: View {
             }
         }
     }
+
+    #if os(iOS)
+    /// Klavyenin üstünde kategori çipleri ve "Bitti" (specs/06 §6.2).
+    private var keyboardBar: some View {
+        HStack(spacing: 8) {
+            if showsKeyboardCategories {
+                CategoryChips(categories: chipCategories, selection: category) { picked in
+                    category = picked == category ? nil : picked
+                    categoryIsSuggested = false
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text("Kategori"))
+            } else {
+                Spacer()
+            }
+            KeyboardDoneButton()
+                .buttonStyle(.glass)
+                .fixedSize()
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+    #endif
 
     // MARK: Bölümler
 
@@ -264,7 +275,7 @@ struct TransactionEditor: View {
             #endif
 
             HStack(alignment: .firstTextBaseline) {
-                TextField("Tutar", text: $amountText, prompt: Text(verbatim: "0"))
+                AmountField("Tutar", text: $amountText, prompt: Text(verbatim: "0"))
                     .font(.largeTitle.weight(.semibold))
                     .monospacedDigit()
                     .focused($focus, equals: .amount)
@@ -417,12 +428,8 @@ struct TransactionEditor: View {
     private func load() {
         if let editing {
             kind = editing.kind
-            var text = editing.amount.amount.formattedNumber(
-                locale: locale, fractionDigits: 0...editing.amount.currency.minorUnits)
-            if let grouping = locale.groupingSeparator, !grouping.isEmpty {
-                text = text.replacingOccurrences(of: grouping, with: "")
-            }
-            amountText = text
+            amountText = AmountInput(locale: locale).text(
+                editing.amount.amount, fractionDigits: 0...editing.amount.currency.minorUnits)
             date = editing.date
             account = editing.account
             toAccount = editing.toAccount
@@ -443,11 +450,7 @@ struct TransactionEditor: View {
 
     private func apply(_ prefill: Prefill) {
         if let amount = prefill.amount {
-            var text = amount.formattedNumber(locale: locale, fractionDigits: 0...2)
-            if let grouping = locale.groupingSeparator, !grouping.isEmpty {
-                text = text.replacingOccurrences(of: grouping, with: "")
-            }
-            amountText = text
+            amountText = AmountInput(locale: locale).text(amount, fractionDigits: 0...2)
         }
         if let id = prefill.accountID, let match = accounts.first(where: { $0.id == id }) { account = match }
         if let id = prefill.categoryID {

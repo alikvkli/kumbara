@@ -86,6 +86,7 @@ struct SetupView: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle("Başlarken")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -119,7 +120,7 @@ struct SetupView: View {
 
     private func amountField(_ title: LocalizedStringKey, text: Binding<String>, prompt: String) -> some View {
         LabeledContent(title) {
-            TextField(title, text: text, prompt: Text(verbatim: prompt))
+            AmountField(title, text: text, prompt: Text(verbatim: prompt))
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 #if os(iOS)

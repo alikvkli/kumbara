@@ -10,12 +10,12 @@ Kumbara: Bütçe ve Altın — 23
 Harcama, birikim, gram altın — 28
 
 ## Tanıtım metni (en fazla 170, sürüm gerektirmeden değiştirilebilir)
-Maaşın nereye gidiyor, kart borcun ne kadar faize döner, altının bugün kaç para eder? Hepsi tek yerde, verilerin yalnızca cihazında. — 132
+Maaşın nereye gidiyor, kart borcun ne kadar faize döner, altının bugün kaç para eder? Hepsi tek yerde, verilerin sende. — 119
 
 ## Anahtar kelimeler (en fazla 100, virgülle, boşluksuz)
 bütçe,harcama,gram altın,çeyrek,döviz,birikim,fiş,taksit,enflasyon,kredi kartı,kira,kredi,abonelik — 98
 
-## Açıklama (en fazla 4000) — 3230
+## Açıklama (en fazla 4000) — 3276
 
 Kumbara, gelirini, harcamalarını ve birikimini Türkiye'nin gerçeklerine göre takip eder: gram altın, çeyrek, döviz, kredi kartı taksiti, kira artışı ve enflasyon.
 
@@ -62,7 +62,7 @@ HER YERDE
 • Banka ekstresini CSV'den içe aktar; tüm verini tabloya ya da tek dosyalık yedeğe çıkar.
 
 GİZLİLİK
-Kumbara'nın sunucusu yok, hesap açman gerekmez, reklam ve takip yok. Kayıtların yalnızca cihazında durur. Piyasa fiyatları herkese açık kaynaklardan alınır ve bilgi amaçlıdır; kuyumcu ve banka fiyatları farklı olabilir. Faiz, kira ve kredi hesapları bilgi amaçlıdır; kesin tutar için bankana ya da sözleşmene bak.
+Kumbara'nın sunucusu yok, hesap açman gerekmez, reklam ve takip yok. Kayıtların cihazında, iCloud eşitlemesini açarsan kendi iCloud hesabında da durur. Piyasa fiyatları herkese açık kaynaklardan alınır ve bilgi amaçlıdır; kuyumcu ve banka fiyatları farklı olabilir. Faiz, kira ve kredi hesapları bilgi amaçlıdır; kesin tutar için bankana ya da sözleşmene bak.
 
 ## Bu sürümdeki yenilikler (ilk sürüm)
 Kumbara'nın ilk sürümü: bütçe, fiş okuma, altın ve döviz birikimi, hedefler, aylık rapor, abonelikler, ödeme takvimi, kredi kartı faizi ve kalan limit, krediler, kira artışı, alacak ve borçlar, widget'lar.
@@ -105,6 +105,6 @@ Not: Varsayılan ekran görüntüleri 6,3" (iPhone Pro). Mağaza boyutu için co
 simülatörle (iPhone 17 Pro Max) bir tur daha alınmalı.
 
 ## Destek
-- Destek URL'si (zorunlu): `https://<kullanıcı>.github.io/kumbara/` (kaynak: `docs/index.html`, SSS ve iletişim).
-- Gizlilik politikası URL'si (zorunlu): `https://<kullanıcı>.github.io/kumbara/privacy.html` (kaynak: `docs/privacy.html`).
-- GitHub Pages `/docs` klasöründen yayımlanır (bkz. `docs/README.md`). İletişim adresi `destek@ALAN-ADI` yer tutucudur; göndermeden önce değiştirilmeli.
+- Destek URL'si (zorunlu): `https://alikvkli.github.io/kumbara/` (kaynak: `docs/index.html`, SSS ve iletişim).
+- Gizlilik politikası URL'si (zorunlu): `https://alikvkli.github.io/kumbara/privacy.html` (kaynak: `docs/privacy.html`).
+- GitHub Pages `/docs` klasöründen yayımlanır (bkz. `docs/README.md`). İletişim: GitHub Issues.

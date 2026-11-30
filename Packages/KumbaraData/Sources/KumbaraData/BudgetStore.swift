@@ -12,8 +12,12 @@ public struct BudgetStore {
     }
 
     public func budgets() throws -> [Budget] {
-        try context.fetch(FetchDescriptor<Budget>(sortBy: [SortDescriptor(\.createdAt)]))
+        // İki cihazda aynı kategoriye konan bütçelerden en eskisi geçerlidir (specs/09 §1.1).
+        var seen = Set<UUID?>()
+        return try context.fetch(FetchDescriptor<Budget>())
             .filter { $0.isOverall || $0.category != nil }
+            .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
+            .filter { seen.insert($0.isOverall ? nil : $0.category?.id).inserted }
     }
 
     public func categoryIndex() throws -> CategoryIndex {
@@ -48,7 +52,12 @@ public struct BudgetStore {
     }
 
     public func delete(_ budget: Budget) throws {
-        context.delete(budget)
+        // Gizli kalan eşi (başka cihazdan) silinen bütçenin yerine geçmesin.
+        let (isOverall, categoryID) = (budget.isOverall, budget.category?.id)
+        for other in try context.fetch(FetchDescriptor<Budget>())
+        where other.id == budget.id || (other.isOverall == isOverall && (isOverall || categoryID != nil) && other.category?.id == categoryID) {
+            context.delete(other)
+        }
         try context.save()
     }
 

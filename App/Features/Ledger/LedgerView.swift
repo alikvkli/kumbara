@@ -6,7 +6,7 @@ import SwiftUI
 /// İşlemler bölümü (T1.4): iOS'ta gün bölümlü `List`, macOS'ta `Table` (specs/06 §2, §7).
 struct LedgerView: View {
     @Query(sort: \LedgerTransaction.date, order: .reverse) private var transactions: [LedgerTransaction]
-    @Query(sort: \LedgerAccount.sortIndex) private var accounts: [LedgerAccount]
+    @Query(filter: #Predicate<LedgerAccount> { $0.mergedIntoID == nil }, sort: \LedgerAccount.sortIndex) private var accounts: [LedgerAccount]
     @State private var filter = TransactionFilter()
 
     /// Kesinleşmiş kayıtlar; taslaklar (tekrarlayandan gelen) üstte ayrı bölümde onay bekler (C5).

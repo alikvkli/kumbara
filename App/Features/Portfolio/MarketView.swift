@@ -15,16 +15,6 @@ struct MarketView: View {
     var body: some View {
         NavigationStack {
             List {
-                // Altın ve döviz ayrı: aynı tabloda karışınca aranan satır kayboluyor.
-                Section {
-                    Picker("Grup", selection: $group) {
-                        ForEach(MarketGroup.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                }
                 Section {
                     ForEach(shownAssets, id: \.self) { asset in
                         row(asset)
@@ -65,11 +55,19 @@ struct MarketView: View {
                     }
                 }
             }
-            .navigationTitle("Piyasa")
             #if os(iOS)
+            .navigationTitle(group.title)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarTitleMenu { groupPicker }
+            #else
+            .navigationTitle("Piyasa")
             #endif
             .toolbar {
+                #if os(macOS)
+                ToolbarItem(placement: .principal) {
+                    groupPicker.pickerStyle(.segmented).labelsHidden()
+                }
+                #endif
                 ToolbarItem(placement: .confirmationAction) { Button("Bitti") { dismiss() } }
             }
             .refreshable { await board.refresh(including: Set(PriceBoard.marketAssets)) }
@@ -82,6 +80,13 @@ struct MarketView: View {
                 // Görev sayfa kapanınca iptal edilir; o ana kadar izleme sürer.
                 while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
             }
+        }
+    }
+
+    /// Altın ve döviz ayrı: aynı tabloda karışınca aranan satır kayboluyor. iOS'ta başlık menüsü ("Altın ⌄").
+    private var groupPicker: some View {
+        Picker("Grup", selection: $group) {
+            ForEach(MarketGroup.allCases) { Text($0.title).tag($0) }
         }
     }
 

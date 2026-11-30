@@ -31,7 +31,7 @@ struct PriceAlertEditor: View {
                     .pickerStyle(.segmented)
                     .onChange(of: direction) { _, _ in prefill() }
                     HStack {
-                        TextField("Eşik", text: $thresholdText)
+                        AmountField("Eşik", text: $thresholdText)
                             .font(.title2.weight(.semibold))
                             .monospacedDigit()
                             .focused($focused)
@@ -56,6 +56,7 @@ struct PriceAlertEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle("Fiyat alarmı")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -86,9 +87,7 @@ struct PriceAlertEditor: View {
         var rounded = Decimal()
         let scale = price >= 1000 ? -1 : 2
         NSDecimalRound(&rounded, &target, scale, direction == .above ? .up : .down)
-        var text = rounded.formattedNumber(locale: locale, fractionDigits: 0...2)
-        if let grouping = locale.groupingSeparator, !grouping.isEmpty { text = text.replacingOccurrences(of: grouping, with: "") }
-        thresholdText = text
+        thresholdText = AmountInput(locale: locale).text(rounded, fractionDigits: 0...2)
     }
 
     private func save() {

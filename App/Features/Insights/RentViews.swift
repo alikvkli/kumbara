@@ -161,7 +161,7 @@ struct RentDetailView: View {
 
             Section {
                 HStack {
-                    TextField("Kararlaştırılan kira", text: $agreedText)
+                    AmountField("Kararlaştırılan kira", text: $agreedText)
                         .monospacedDigit()
                         #if os(iOS)
                         .keyboardType(.decimalPad)
@@ -207,6 +207,7 @@ struct RentDetailView: View {
             .foregroundStyle(.secondary)
         }
         .formStyle(.grouped)
+        .keyboardDone()
         .navigationTitle(contract.name.isEmpty ? String(localized: "Kira") : contract.name)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -258,7 +259,7 @@ struct RentEditor: View {
                     .pickerStyle(.segmented)
                     DatePicker("Sözleşme başlangıcı", selection: $start, displayedComponents: .date)
                     HStack {
-                        TextField("Şu anki aylık kira", text: $rentText)
+                        AmountField("Şu anki aylık kira", text: $rentText)
                             .monospacedDigit()
                             #if os(iOS)
                             .keyboardType(.decimalPad)
@@ -297,6 +298,7 @@ struct RentEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle(editing == nil ? "Kira sözleşmesi" : "Sözleşmeyi düzenle")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -354,9 +356,7 @@ struct RentEditor: View {
     }
 
     private func plain(_ value: Decimal) -> String {
-        var text = value.formattedNumber(locale: locale, fractionDigits: 0...2)
-        if let grouping = locale.groupingSeparator, !grouping.isEmpty { text = text.replacingOccurrences(of: grouping, with: "") }
-        return text
+        AmountInput(locale: locale).text(value, fractionDigits: 0...2)
     }
 
     private func save() {

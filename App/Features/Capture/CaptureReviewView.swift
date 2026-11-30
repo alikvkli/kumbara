@@ -85,7 +85,7 @@ private struct SingleDraftReview: View {
                 Section {
                     reviewField(lowConfidence: suggestion.amount?.isLowConfidence ?? true) {
                         HStack(alignment: .firstTextBaseline) {
-                            TextField("Tutar", text: $amountText)
+                            AmountField("Tutar", text: $amountText)
                                 .font(.title.weight(.semibold))
                                 .monospacedDigit()
                                 .focused($focus, equals: .amount)
@@ -142,6 +142,7 @@ private struct SingleDraftReview: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
         }
         .navigationTitle(review.result.kind == .notification ? "Bildirim" : "Fiş")
         #if os(iOS)
@@ -203,9 +204,7 @@ private struct SingleDraftReview: View {
 
     private func load() {
         if let amount = suggestion.amount?.value {
-            var text = amount.formattedNumber(locale: locale, fractionDigits: 2...2)
-            if let grouping = locale.groupingSeparator, !grouping.isEmpty { text = text.replacingOccurrences(of: grouping, with: "") }
-            amountText = text
+            amountText = AmountInput(locale: locale).text(amount, fractionDigits: 2...2)
         }
         merchant = suggestion.merchant?.value ?? ""
         date = suggestion.date.value

@@ -14,9 +14,9 @@
 | D11 | M4 kararları: taksit bütçede aylık sayılır, planlanmış taksit kendiliğinden kesinleşir, bütçe devretme yok, Kestirmeler v1.x'e ertelendi (2026-11-27). |
 | D10 | Yayına kadar şema `SchemaV1` içinde genişletilir; ilk yayından sonra her değişiklik yeni `VersionedSchema` + göç planı ister (2026-11-27). |
 | D9 | Bundle ID `com.alikvkli.kumbara` (2026-11-27). CloudKit container ve App Group bundan türetilir: `iCloud.com.alikvkli.kumbara`, `group.com.alikvkli.kumbara`. |
+| D12 | Team ID `Y4R9S37845` (2026-11-29, Q10). iCloud derlemede açık, kullanıcıda varsayılan kapalı. |
 
 ## Açık
 | # | Soru |
 |---|---|
 | Q9 | Uygulama adı "Kumbara" kesin mi? App Store'da çakışma kontrolü yapılacak. |
-| Q10 | Apple Developer Team ID? (Cihazda çalıştırma, iCloud, App Store ve paylaş uzantısının App Group'u `group.com.alikvkli.kumbara` için gerekli; CI imzasız derler.) |

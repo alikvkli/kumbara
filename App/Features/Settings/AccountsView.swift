@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Hesaplar (REQ-L1): her hesabın tek para birimi var; bakiye işlemlerden hesaplanır.
 struct AccountsView: View {
-    @Query(sort: \LedgerAccount.sortIndex) private var accounts: [LedgerAccount]
+    @Query(filter: #Predicate<LedgerAccount> { $0.mergedIntoID == nil }, sort: \LedgerAccount.sortIndex) private var accounts: [LedgerAccount]
     @State private var editing: AccountEditor.Target?
     @Environment(\.locale) private var locale
 
@@ -134,7 +134,7 @@ struct AccountEditor: View {
                     }
                 }
                 Section {
-                    TextField("Açılış bakiyesi", text: $openingText, prompt: Text(verbatim: "0"))
+                    AmountField("Açılış bakiyesi", text: $openingText, prompt: Text(verbatim: "0"))
                         .monospacedDigit()
                         #if os(iOS)
                         .keyboardType(.numbersAndPunctuation)
@@ -153,7 +153,7 @@ struct AccountEditor: View {
                             ForEach(1...31, id: \.self) { Text(verbatim: "\($0)").tag(Int?.some($0)) }
                         }
                         .disabled(statementDay == nil)
-                        TextField("Kart limiti", text: $limitText, prompt: Text("İsteğe bağlı"))
+                        AmountField("Kart limiti", text: $limitText, prompt: Text("İsteğe bağlı"))
                             .monospacedDigit()
                             .accessibilityIdentifier("account.limit")
                             #if os(iOS)
@@ -174,6 +174,7 @@ struct AccountEditor: View {
                 }
             }
             .formStyle(.grouped)
+            .keyboardDone()
             .navigationTitle(existing == nil ? "Yeni hesap" : "Hesabı düzenle")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -198,9 +199,9 @@ struct AccountEditor: View {
                     isArchived = existing.isArchived
                     statementDay = existing.statementDay
                     paymentDueDay = existing.paymentDueDay
-                    limitText = existing.creditLimit.map { $0.formattedNumber(locale: locale, fractionDigits: 0...2) } ?? ""
+                    limitText = existing.creditLimit.map { AmountInput(locale: locale).text($0, fractionDigits: 0...2) } ?? ""
                     let amount = existing.openingBalance.amount
-                    openingText = amount.isZero ? "" : amount.formattedNumber(locale: locale, fractionDigits: 0...2)
+                    openingText = amount.isZero ? "" : AmountInput(locale: locale).text(amount, fractionDigits: 0...2)
                 }
             }
         }

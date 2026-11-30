@@ -12,8 +12,10 @@ public enum QuantityUnit: String, Sendable, Codable, CaseIterable {
 
 /// Truncgil'in fiyatladığı altın türleri (specs/02 §1, specs/01 REQ-P2).
 public enum GoldKind: String, Sendable, Codable, CaseIterable {
-    case gram24, has, bracelet22, carat18, carat14
-    case quarter, half, full, republic, ata, resat, hamit, gremse, ikibucuk, besli
+    /// Sıra listelerde görünen sıradır: en bilinenden en az bilinene (kalıcı kimlik `rawValue`'dur).
+    case gram24, quarter, half, full, republic, ata
+    case bracelet22, carat14, carat18, has
+    case resat, hamit, gremse, ikibucuk, besli
 
     public var unit: QuantityUnit {
         switch self {

@@ -76,6 +76,7 @@ public struct LedgerStore {
     }
 
     public func delete(_ transaction: LedgerTransaction) throws {
+        try RecurringMerger.markSkipped(transaction, context)
         context.delete(transaction)
         try context.save()
     }
@@ -96,7 +97,7 @@ public struct LedgerStore {
 
     /// Varsayılan kategoriyi kalıcı anahtarıyla bulur (OCR önerisi → kategori).
     public func category(seedKey: String) throws -> LedgerCategory? {
-        var descriptor = FetchDescriptor<LedgerCategory>(predicate: #Predicate { $0.seedKey == seedKey })
+        var descriptor = FetchDescriptor<LedgerCategory>(predicate: #Predicate { $0.seedKey == seedKey && $0.mergedIntoID == nil })
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first.flatMap { $0.isArchived ? nil : $0 }
     }
