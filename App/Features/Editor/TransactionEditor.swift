@@ -55,10 +55,6 @@ struct TransactionEditor: View {
     @State private var suggestions: [QuickAddSuggester.Suggestion] = []
     @AppStorage(SettingsKey.quickSuggestions) private var showsSuggestions = true
 
-    /// Yarım sayfada klavye açıkken kategori bölümü klavyenin altında kalır; çipler klavyenin
-    /// hemen üstünde de durur ki tutar → kategori → Kaydet akışı klavye kapanmadan bitsin (REQ-L4).
-    private var showsKeyboardCategories: Bool { kind != .transfer }
-
     /// Kartla yapılan yeni giderde taksit seçilebilir (REQ-L9).
     private var offersInstallments: Bool { editing == nil && kind == .expense && account?.kind == .card }
 
@@ -200,20 +196,11 @@ struct TransactionEditor: View {
     }
 
     #if os(iOS)
-    /// Klavyenin üstünde kategori çipleri ve "Bitti" (specs/06 §6.2).
+    /// Klavyenin üstünde yalnız "Bitti". Kategori çipleri burada da vardı; form'daki Kategori
+    /// bölümüyle aynı satırı ikinci kez gösterdiği için kaldırıldı.
     private var keyboardBar: some View {
-        HStack(spacing: 8) {
-            if showsKeyboardCategories {
-                CategoryChips(categories: chipCategories, selection: category) { picked in
-                    category = picked == category ? nil : picked
-                    categoryIsSuggested = false
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(Text("Kategori"))
-            } else {
-                Spacer()
-            }
+        HStack {
+            Spacer()
             KeyboardDoneButton()
                 .buttonStyle(.glass)
                 .fixedSize()
