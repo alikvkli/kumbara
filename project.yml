@@ -154,6 +154,7 @@ targets:
     platform: iOS
     sources:
       - path: UITests
+      - path: App/Shared/CategorySymbols.swift
     dependencies:
       - target: Kumbara
     settings:

@@ -16,7 +16,7 @@ final class SymbolNameTests: XCTestCase {
             "building.2", "bolt", "flame", "drop", "wifi", "cross.case", "pills", "stethoscope",
             "play.rectangle.on.rectangle", "tshirt", "graduationcap", "theatermasks", "scissors", "gift",
             "ellipsis.circle", "banknote", "briefcase", "building", "percent",
-        ]
+        ] + CategorySymbols.all  // Kategori düzenleyicideki sembol seçici
         let missing = names.filter { UIImage(systemName: $0) == nil }
         XCTAssertEqual(missing, [], "Bulunamayan SF Symbol adları: \(missing)")
     }

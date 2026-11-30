@@ -84,6 +84,8 @@ struct CategoryEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var color = CategoryColor.gray
+    /// Boş: alt kategoride üst kategorininki kullanılır.
+    @State private var symbol = ""
     @State private var isArchived = false
     @State private var didLoad = false
 
@@ -99,6 +101,14 @@ struct CategoryEditor: View {
             Form {
                 Section {
                     TextField("Ad", text: $name)
+                    NavigationLink {
+                        CategorySymbolPicker(selection: $symbol, color: badgeColor, inheritedSymbol: parentSymbol)
+                    } label: {
+                        LabeledContent("Sembol") {
+                            CategoryBadge(systemImage: displayedSymbol, color: badgeColor)
+                        }
+                    }
+                    .accessibilityIdentifier("category.symbol")
                     if existing?.parent == nil, !isNewChild {
                         Picker("Renk", selection: $color) {
                             ForEach(CategoryColor.allCases, id: \.self) { color in
@@ -142,14 +152,27 @@ struct CategoryEditor: View {
                 if let existing {
                     name = existing.name
                     color = existing.color
+                    symbol = existing.symbol
                     isArchived = existing.isArchived
                 }
             }
         }
         #if os(macOS)
-        .frame(minWidth: 380, minHeight: 260)
+        .frame(minWidth: 380, minHeight: 320)
         #endif
     }
+
+    /// Alt kategorinin üstü (yeni ya da mevcut); üst kategoride `nil`.
+    private var parent: LedgerCategory? {
+        switch target {
+        case .new(_, let parent): parent
+        case .existing(let category): category.parent
+        }
+    }
+
+    private var parentSymbol: String? { parent?.resolvedSymbol }
+    private var badgeColor: Color { (parent?.color ?? color).color }
+    private var displayedSymbol: String { symbol.isEmpty ? (parentSymbol ?? "circle") : symbol }
 
     private var isNewChild: Bool {
         if case .new(_, let parent) = target { return parent != nil }
@@ -162,14 +185,95 @@ struct CategoryEditor: View {
         case .existing(let category):
             category.name = trimmed
             category.isArchived = isArchived
+            // Üst kategoride boş sembol "circle"a düşer; açıkça saklanır.
+            category.symbol = category.parent == nil && symbol.isEmpty ? "circle" : symbol
             if category.parent == nil { category.color = color }
         case .new(let kind, let parent):
             context.insert(LedgerCategory(name: trimmed, kind: kind,
-                                          symbol: parent == nil ? "circle" : "",
+                                          symbol: parent == nil && symbol.isEmpty ? "circle" : symbol,
                                           color: parent?.color ?? color,
                                           parent: parent, sortIndex: nextSortIndex))
         }
         try? context.save()
         dismiss()
+    }
+}
+
+/// Kategori sembolü seçimi: gruplu ızgara, kategorinin rengiyle. Alt kategoride ilk seçenek
+/// "Üst kategoriyle aynı" (boş sembol).
+struct CategorySymbolPicker: View {
+    @Binding var selection: String
+    let color: Color
+    let inheritedSymbol: String?
+    @Environment(\.dismiss) private var dismiss
+
+    private let columns = [GridItem(.adaptive(minimum: 52), spacing: 12)]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                if let inheritedSymbol {
+                    Button {
+                        choose("")
+                    } label: {
+                        HStack(spacing: 12) {
+                            CategoryBadge(systemImage: inheritedSymbol, color: color)
+                            Text("Üst kategoriyle aynı")
+                            Spacer()
+                            if selection.isEmpty { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+                ForEach(CategorySymbols.groups, id: \.self) { group in
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(LocalizedStringKey(group.title))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        LazyVGrid(columns: columns, spacing: 12) {
+                            ForEach(group.symbols.filter(Self.exists), id: \.self) { name in
+                                cell(name)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding()
+        }
+        .navigationTitle("Sembol")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
+
+    private func cell(_ name: String) -> some View {
+        let isSelected = selection == name
+        return Button {
+            choose(name)
+        } label: {
+            Image(systemName: name)
+                .font(.title3)
+                .foregroundStyle(isSelected ? .white : color)
+                .frame(width: 52, height: 52)
+                .background(isSelected ? color : color.opacity(0.12), in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func choose(_ name: String) {
+        selection = name
+        dismiss()
+    }
+
+    /// Eski sistemlerde olmayan bir ad boş daire çizmesin.
+    private static func exists(_ name: String) -> Bool {
+        #if os(iOS)
+        UIImage(systemName: name) != nil
+        #else
+        NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil
+        #endif
     }
 }
