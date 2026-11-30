@@ -597,7 +597,11 @@ extension CaptureParser {
         let result = CaptureParser().parse(lines)
         guard let draft = result.drafts.first else { return 0 }
         // Tutar en önemlisi; satır sayısı yalnız eşitlikte karar verir.
-        return (draft.amount?.confidence ?? 0) * 3 + (draft.merchant?.confidence ?? 0)
-            + draft.date.confidence * 0.5 + min(Double(lines.count), 100) / 1000
+        // Linux derleyicisi tek ifadede tür çıkarımında zaman aşımına düşüyordu; adımlara bölündü.
+        let amount: Double = (draft.amount?.confidence ?? 0) * 3
+        let merchant: Double = draft.merchant?.confidence ?? 0
+        let date: Double = draft.date.confidence * 0.5
+        let size: Double = min(Double(lines.count), 100) / 1000
+        return amount + merchant + date + size
     }
 }
