@@ -64,7 +64,7 @@ struct LiveReceiptScanner: View {
             Label("Fişi kadraja al", systemImage: "viewfinder")
                 .foregroundStyle(.secondary)
         case .searching:
-            Label("TOPLAM satırı görünmüyor; biraz uzaklaş ya da fişi düzelt", systemImage: "text.viewfinder")
+            Label("Toplam henüz okunmadı; fiş kadrajdaysa çekebilirsin", systemImage: "text.viewfinder")
                 .foregroundStyle(.orange)
         case let .steadying(amount):
             Label("\(Money(amount, .TRY).formatted(locale: locale)) okunuyor… sabit tut", systemImage: "hand.raised")
@@ -154,14 +154,15 @@ private struct ScannerView: UIViewControllerRepresentable {
         private func update(_ scanner: DataScannerViewController, _ items: [RecognizedItem]) {
             let size = scanner.view.bounds.size
             guard size.width > 0, size.height > 0 else { return }
-            let lines: [TextLine] = items.compactMap { item in
-                guard case let .text(text) = item else { return nil }
+            let lines: [TextLine] = items.flatMap { item -> [TextLine] in
+                guard case let .text(text) = item else { return [] }
                 let b = text.bounds
                 let xs = [b.topLeft.x, b.topRight.x, b.bottomLeft.x, b.bottomRight.x]
-                let ys = [b.topLeft.y, b.topRight.y, b.bottomLeft.y, b.bottomRight.y]
-                let minX = xs.min() ?? 0, maxX = xs.max() ?? 0, minY = ys.min() ?? 0, maxY = ys.max() ?? 0
-                return TextLine(text: text.transcript,
-                                box: TextBox(x: minX / size.width, y: minY / size.height,
+                let minX = xs.min() ?? 0, maxX = xs.max() ?? 0
+                // Eğik blokta köşelerin ortalaması: satırlara bölünürken kayma olmasın.
+                let minY = (b.topLeft.y + b.topRight.y) / 2, maxY = (b.bottomLeft.y + b.bottomRight.y) / 2
+                return TextLine.lines(inBlock: text.transcript,
+                                      box: TextBox(x: minX / size.width, y: minY / size.height,
                                              width: (maxX - minX) / size.width, height: (maxY - minY) / size.height))
             }
             onStatus(guide.observe(lines))

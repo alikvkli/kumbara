@@ -20,6 +20,11 @@ struct CardInterestTests {
         let november = CardInterestRates.current(on: calendar.date(from: DateComponents(year: 2026, month: 11, day: 28))!,
                                                  calendar: calendar)
         #expect(november.tier(for: 20_000).contractual == d("0.0325"))
+        // Ekranda "TCMB'nin Ocak 2026 tavanı" yazar; tablo yeniden eskiye sıralı olmalı.
+        #expect(november.effective == LedgerMonth(year: 2026, month: 1))
+        #expect(december.effective == LedgerMonth(year: 2026, month: 12))
+        #expect(december.tier(for: 500_000).late == d("0.0438"))
+        #expect(CardInterestRates.history.map(\.effective) == CardInterestRates.history.map(\.effective).sorted(by: >))
         #expect(december.tier(for: 20_000).contractual == d("0.0308"))
         #expect(december.tier(for: 30_000).contractual == d("0.0308"))
         #expect(december.tier(for: d("30000.01")).contractual == d("0.0358"))

@@ -26,8 +26,14 @@ public struct CapturedDraft: Hashable, Sendable {
     /// `DefaultCategories` seed anahtarı (satıcı hafızası uygulamada önce gelir).
     public var categoryKey: String?
     public var vat: Decimal?
+    /// Fişte yazan ödeme yolu; yazmıyorsa `nil`.
+    public var payment: PaymentMethod? = nil
     /// Cihaz üstü modelle çapraz kontrol yapıldıysa sonucu (specs/04 §2.5).
     public var modelCheck: ModelCheck? = nil
+}
+
+public enum PaymentMethod: String, Hashable, Sendable {
+    case cash, card
 }
 
 public enum DocumentKind: String, Sendable, Codable {
@@ -93,7 +99,7 @@ public struct CaptureParser: Sendable {
 
     /// Öncelik sırası: en spesifik toplam etiketi kazanır.
     private static let totalLabels: [(label: String, confidence: Double)] = [
-        ("genel toplam", 0.97), ("odenecek tutar", 0.95), ("toplam tutar", 0.95), ("toplam", 0.93),
+        ("genel toplam", 0.97), ("odenecek kdv dahil tutar", 0.96), ("odenecek tutar", 0.95), ("toplam tutar", 0.95), ("toplam", 0.93),
         ("odenecek", 0.9), ("total", 0.9), ("tutar", 0.75),
     ]
     /// Toplam olmayan ama "toplam" geçebilen satırlar.
@@ -110,7 +116,7 @@ public struct CaptureParser: Sendable {
                 let key = keys[index]
                 let match = CaptureText.contains(key, word: label)
                 guard match.found else { continue }
-                if Self.excludedForTotal.contains(where: { key.contains($0) }) && !key.contains("genel toplam") { continue }
+                guard !Self.isExcludedFromTotal(key) else { continue }
                 // Tutar aynı satırda; yoksa hemen alttaki satırda (dar fişlerde kayabilir).
                 // Tutar aynı satırda; yoksa hemen altta (dar fişlerde kayar). Altta yoksa üstte: eğik
                 // fişte tutar etiketin üstüne de kayabilir. Kendi etiketi olan komşu satır atlanır.
@@ -121,23 +127,36 @@ public struct CaptureParser: Sendable {
                         candidates = Extract.amounts(in: rows[nearest].text).map { ($0, rows[nearest]) }
                     }
                 }
-                guard let (found, sourceRow) = candidates.last else { continue }
+                guard let (found, sourceRow) = candidates.last(where: { !Self.isVATBreakdown($0.1) }) else { continue }
                 var confidence = match.exact ? baseConfidence : baseConfidence - 0.12
                 // Ödeme satırı aynı tutarı söylüyorsa güven artar.
-                let confirmed = rows.enumerated().contains { other in
-                    other.offset != index && Self.paymentLabels.contains { keys[other.offset].contains($0) }
-                        && Extract.amounts(in: other.element.text).contains { $0.value == found.value }
+                let paid = Self.paidAmount(rows, keys: keys, excluding: index)
+                let gross = Self.vatGross(rows)
+                if paid?.value == found.value || gross == found.value {
+                    confidence = min(0.99, confidence + 0.04)
+                } else if let paid, paid.value == gross {
+                    // Etiketli satırın rakamı yanlış okunmuş: ödeme ve KDV dökümü aynı tutarda birleşiyor.
+                    amount = Suggestion(paid.value, confidence: 0.75, boxes: [paid.box])
+                    break labelLoop
                 }
-                if confirmed { confidence = min(0.99, confidence + 0.04) }
                 amount = Suggestion(found.value, confidence: confidence, boxes: [sourceRow.box])
                 break labelLoop
             }
         }
+        if amount == nil, let paid = Self.paidAmount(rows, keys: keys, excluding: nil) {
+            // Toplam satırı okunamadı ama ödeme satırı okundu.
+            amount = Suggestion(paid.value, confidence: Self.vatGross(rows) == paid.value ? 0.85 : 0.7, boxes: [paid.box])
+        }
         if amount == nil {
             // Yedek: KDV/ara toplam dışındaki en büyük tutar (güven düşük).
-            let candidates = rows.enumerated().filter { !Self.excludedForTotal.contains(where: keys[$0.offset].contains) }
+            let candidates = rows.enumerated()
+                .filter { !Self.excludedForTotal.contains(where: keys[$0.offset].contains) && !Self.isVATBreakdown($0.element) }
                 .flatMap { item in Extract.amounts(in: item.element.text).map { ($0.value, item.element.box) } }
-            if let best = candidates.max(by: { $0.0 < $1.0 }) {
+            let best = candidates.max(by: { $0.0 < $1.0 })
+            // KDV dökümünün toplamı en büyük kalemden küçük olamaz; varsa daha iyi bir tahmindir.
+            if let gross = Self.vatGross(rows), gross >= best?.0 ?? 0 {
+                amount = Suggestion(gross, confidence: 0.55, boxes: rows.filter(Self.isVATBreakdown).map(\.box))
+            } else if let best {
                 amount = Suggestion(best.0, confidence: 0.4, boxes: [best.1])
             }
         }
@@ -148,10 +167,60 @@ public struct CaptureParser: Sendable {
             vat = Extract.amounts(in: rows[index].text).last?.value
         }
 
-        return CapturedDraft(kind: .expense, amount: amount, currency: currency(in: keys),
+        var draft = CapturedDraft(kind: .expense, amount: amount, currency: currency(in: keys),
                              date: date(in: rows, keys: keys), merchant: merchant(in: rows, keys: keys),
                              categoryKey: nil, vat: vat)
             .withCategory(from: rows)
+        draft.payment = Self.payment(keys)
+        return draft
+    }
+
+    /// "KDV" geçen satır toplam değildir; istisna "Ödenecek KDV Dahil Tutar" gibi KDV dahil toplamlar.
+    private static func isExcludedFromTotal(_ key: String) -> Bool {
+        if key.contains("genel toplam") { return false }
+        let inclusive = key.replacingOccurrences(of: "kdv dahil", with: "")
+        let isInclusiveTotal = inclusive != key && !inclusive.contains("kdv") && !key.contains("matrah")
+            && ["odenecek", "toplam", "tutar"].contains { CaptureText.contains(inclusive, word: $0).found }
+        return excludedForTotal.contains { (isInclusiveTotal ? inclusive : key).contains($0) }
+    }
+
+    /// Fişin altındaki KDV dökümü satırı: "%1. 406.25 *4.06 *410.31" (oran, matrah, KDV, KDV dahil).
+    static func isVATBreakdown(_ row: TextRow) -> Bool {
+        let amounts = Extract.amounts(in: row.text)
+        guard amounts.count >= 3, row.key.range(of: #"^\W*[%x]?\s?\d{1,2}\b"#, options: .regularExpression) != nil else { return false }
+        let tail = amounts.suffix(3).map(\.value)
+        return abs(tail[0] + tail[1] - tail[2]) <= Decimal(string: "0.02")!
+    }
+
+    /// KDV dökümündeki "KDV dahil" sütununun toplamı.
+    private static func vatGross(_ rows: [TextRow]) -> Decimal? {
+        let values = rows.filter(isVATBreakdown).compactMap { Extract.amounts(in: $0.text).last?.value }
+        return values.isEmpty ? nil : values.reduce(0, +)
+    }
+
+    /// Ödeme satırındaki tutar. Para üstü varsa nakit satırı verilen paradır, toplam değildir. Birden çok ödeme
+    /// satırı varsa (bölünmüş ödeme) tek tutar seçilmez.
+    private static func paidAmount(_ rows: [TextRow], keys: [String], excluding index: Int?) -> (value: Decimal, box: TextBox)? {
+        let hasChange = keys.contains { $0.contains("para ustu") }
+        var found: [(value: Decimal, box: TextBox)] = []
+        for (offset, row) in rows.enumerated() where offset != index {
+            let key = keys[offset]
+            guard paymentLabels.contains(where: key.contains), !key.contains("toplam"), !key.contains("para ustu"),
+                  !(hasChange && key.contains("nakit")), let last = Extract.amounts(in: row.text).last else { continue }
+            found.append((last.value, row.box))
+        }
+        guard let first = found.first, Set(found.map(\.value)).count == 1 else { return nil }
+        return first
+    }
+
+    /// Kart izi: ödeme etiketi ya da maskeli kart numarası.
+    private static func payment(_ keys: [String]) -> PaymentMethod? {
+        let card = keys.contains { key in
+            ["kredi karti", "k.karti", "banka karti", "temassiz"].contains { CaptureText.contains(key, word: $0).found }
+                || key.range(of: #"\d{4,6}\s?[*x]{4,}\s?\d{4}"#, options: .regularExpression) != nil
+        }
+        if card { return .card }
+        return keys.contains { $0.contains("nakit") || $0.contains("para ustu") } ? .cash : nil
     }
 
     /// Satırda kendi etiketi var mı (KDV, ödeme, toplam…): komşu tutar ararken bunlar atlanır.
@@ -167,9 +236,16 @@ public struct CaptureParser: Sendable {
         return .TRY
     }
 
-    private static let addressMarkers = ["mah", "cad", "sok.", "sk.", "no:", "no :", "tel", "v.d", "vd:", "vergi", "mersis",
-                                         "www", "http", ".com", "fis", "tarih", "saat", "kasiyer", "magaza", "sube", "adres",
-                                         "bulvar", "blv", "apt", "kat:", "posta", "ttsg", "e-arsiv", "fatura"]
+    /// Adres ya da fiş bilgisi satırı. Kısa kelimeler bütün olarak aranır: alt dize araması "MAHALLE MARKET",
+    /// "OTEL", "TARİHİ KÖFTECİ" gibi satıcıları adres sanıyordu. Girdi katlanmış anahtardır (küçük harf, aksansız).
+    static func isAddressOrReceiptInfo(_ key: String) -> Bool {
+        let anywhere = ["mah.", "cad.", "sok.", "sk.", "no:", "no :", "v.d", "vd:", "vergi", "mersis", "www", "http", ".com",
+                        "kasiyer", "kat:", "ttsg", "e-arsiv", "fatura"]
+        if anywhere.contains(where: key.contains) { return true }
+        return key.range(of: #"\b(mah|mh|mahallesi|cad|cd|caddesi|sok|sk|sokak|sokagi|blv|bulvari?|apt|fisi?|magazasi?|subesi?|adresi?|posta kodu)\b"#
+                         + #"|\btel(efon)?(?=$|[\s\d:.])|\b(tarihi?|saati?)\s*(:|\d|$)|\btarih\b"#,
+                         options: .regularExpression) != nil
+    }
 
     func merchant(in rows: [TextRow], keys: [String]) -> Suggestion<String>? {
         // 1. Bilinen zincir herhangi bir satırda (ilk 6 satır öncelikli).
@@ -178,13 +254,19 @@ public struct CaptureParser: Sendable {
                 return Suggestion(entry.displayName, confidence: 0.92, boxes: [rows[index].box])
             }
         }
+        // Aynı satırlar bir-iki harf hatasıyla ("BIN BIRLESIK").
+        for row in rows.prefix(6) {
+            if let entry = MerchantDirectory.fuzzyLookup(row.text) {
+                return Suggestion(entry.displayName, confidence: 0.85, boxes: [row.box])
+            }
+        }
         // 2. Üst satırlardan adres/fiş bilgisi olmayan, harf ağırlıklı ilk satır.
         for row in rows.prefix(5) {
             let key = row.key
             let letters = row.text.filter(\.isLetter).count
             let digits = row.text.filter(\.isNumber).count
             guard letters >= 3, digits <= letters / 3,
-                  !Self.addressMarkers.contains(where: { key.contains($0) }) else { continue }
+                  !Self.isAddressOrReceiptInfo(key) else { continue }
             let cleaned = Self.cleanMerchant(row.text)
             guard !cleaned.isEmpty else { continue }
             return Suggestion(cleaned, confidence: 0.6, boxes: [row.box])
@@ -206,12 +288,34 @@ public struct CaptureParser: Sendable {
               suffixes.contains(last.lowercased(with: Locale(identifier: "tr_TR"))) || (words.count > 1 && isAbbreviation(last)) {
             words.removeLast()
         }
-        let turkish = Locale(identifier: "tr_TR")
         return words.map { word in
-            guard word == word.uppercased(with: turkish), word.count > 3 else { return word }
-            return word.prefix(1) + word.dropFirst().lowercased(with: turkish)
+            // "105-ESPARK-KIOSK": parçalar ayrı ayrı yumuşatılır.
+            word.split(separator: "-", omittingEmptySubsequences: false).map { softened(String($0)) }.joined(separator: "-")
         }
         .joined(separator: " ")
+    }
+
+    /// "MAĞAZA" → "Mağaza". Türkçe harf basmayan kaynaklarda "I" hem ı hem i'dir: komşu ünlüye bakılır
+    /// ("ESKISEHIR" → "Eskisehir", "TASIMA" → "Tasima" değil "Tasıma").
+    private static func softened(_ word: String) -> String {
+        let turkish = Locale(identifier: "tr_TR")
+        guard word == word.uppercased(with: turkish), word.count > 3 else { return word }
+        if word.contains(where: { "ÇĞİÖŞÜ".contains($0) }) { return word.prefix(1) + word.dropFirst().lowercased(with: turkish) }
+        let letters = Array(word)
+        var output = ""
+        var previous: Character?
+        for (index, letter) in letters.enumerated() {
+            if letter == "I" {
+                let next = letters[(index + 1)...].first { "AEOUI".contains($0) }
+                let front = next == "E" || previous == "E" || previous == "i" || (index + 1 < letters.count && letters[index + 1] == "O")
+                previous = front ? "i" : "I"
+                output += index == 0 ? "I" : (front ? "i" : "ı")
+            } else {
+                if "AEOU".contains(letter) { previous = letter }
+                output += index == 0 ? String(letter) : String(letter).lowercased(with: turkish)
+            }
+        }
+        return output
     }
 
     func date(in rows: [TextRow], keys: [String]) -> Suggestion<Date> {
@@ -247,45 +351,114 @@ public struct CaptureParser: Sendable {
     // MARK: Banka hareket listesi (REQ-C5)
 
     private static let skipInList = ["bakiye", "kullanilabilir", "limit", "toplam borc", "donem borcu", "asgari"]
+    /// Bölüm toplamı başlıkları: "Bekleyen İşlemler 1.720,31 TL", "Asıl Kart Dönem İçi Harcamaları".
+    private static let summaryInList = ["bekleyen islem", "donem ici", "harcamalari", "harcamalar toplami", "ekstre", "gelecek donem",
+                                        "toplam harcama", "toplam tutar", "islemler toplami"]
 
     func parseBankList(_ rows: [TextRow]) -> [CapturedDraft] {
+        struct Item { var row: Int; var amount: Extract.Amount; var description: String }
         let year = calendar.component(.year, from: now)
-        var currentDate: (date: Date, box: TextBox)?
-        var drafts: [CapturedDraft] = []
+        let keys = rows.map(\.key)
+        var dates: [Int: Date] = [:]
+        for (index, key) in keys.enumerated() {
+            guard var components = Extract.dates(in: key, defaultYear: year).first?.components else { continue }
+            components.hour = 12
+            dates[index] = calendar.date(from: components)
+        }
+
+        var items: [Item] = []
+        // Tutar satırı olup işlem olmayanlar da tarihlere sınırdır (özet, bakiye).
+        var amountRows: [Int] = []
         for (index, row) in rows.enumerated() {
-            let key = row.key
-            let dates = Extract.dates(in: key, defaultYear: year)
-            let amounts = Extract.amounts(in: row.text)
-            if var components = dates.first?.components {
-                components.hour = 12
-                if let date = calendar.date(from: components) { currentDate = (date, row.box) }
-            }
-            guard let amount = amounts.last, !Self.skipInList.contains(where: key.contains) else { continue }
+            guard let amount = Extract.amounts(in: row.text).last else { continue }
+            amountRows.append(index)
+            guard !Self.skipInList.contains(where: keys[index].contains) else { continue }
             // Açıklama: tutar ve tarih dışındaki metin; boşsa bir üst satır.
             var description = row.text
             description.removeSubrange(amount.range)
-            if !dates.isEmpty {
+            if dates[index] != nil {
                 description = description.replacingOccurrences(of: #"\d{1,2}[./\-]\d{1,2}[./\-]\d{2,4}"#, with: "", options: .regularExpression)
             }
             description = description.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
                 .trimmingCharacters(in: CharacterSet(charactersIn: " -–·|"))
             if description.filter(\.isLetter).count < 2, index > 0 {
-                description = rows[index - 1].text
+                description = rows[index - 1].text.trimmingCharacters(in: CharacterSet(charactersIn: " -–·|"))
             }
-            let kind: TransactionKind = amount.sign == .plus ? .income : .expense
+            let key = CaptureText.fold(description)
+            guard !Self.summaryInList.contains(where: key.contains), !Self.skipInList.contains(where: key.contains) else { continue }
+            items.append(Item(row: index, amount: amount, description: description))
+        }
+
+        let dateIsBelow = Self.datesAreBelowItems(items.map(\.row), dates: Array(dates.keys), rows: rows)
+        return items.map { item in
+            let row = rows[item.row]
+            let kind: TransactionKind = item.amount.sign == .plus ? .income : .expense
+            let description = Self.withoutCity(item.description)
             let merchantName = MerchantDirectory.lookup(description)?.displayName ?? Self.cleanMerchant(description)
             var draft = CapturedDraft(
                 kind: kind,
-                amount: Suggestion(amount.value, confidence: amount.sign == .none ? 0.7 : 0.9, boxes: [row.box]),
+                amount: Suggestion(item.amount.value, confidence: item.amount.sign == .none ? 0.7 : 0.9, boxes: [row.box]),
                 currency: .TRY,
-                date: currentDate.map { Suggestion($0.date, confidence: 0.85, boxes: [$0.box]) } ?? Suggestion(now, confidence: 0.2),
+                date: listDate(of: item.row, isBelow: dateIsBelow, dates: dates, amountRows: amountRows, rows: rows),
                 merchant: merchantName.isEmpty ? nil : Suggestion(merchantName, confidence: 0.7, boxes: [row.box]),
                 categoryKey: nil, vat: nil)
             if kind == .expense { draft.categoryKey = MerchantDirectory.category(forText: description) }
-            drafts.append(draft)
+            return draft
         }
-        return drafts
     }
+
+    /// Tarih işlemin altında mı (kart hareketleri) yoksa üstünde mi (gün başlığı)? Her tarih en yakın işleme oy verir;
+    /// eşitlikte ilk işlemden önce tarih varsa gün başlığıdır.
+    private static func datesAreBelowItems(_ items: [Int], dates: [Int], rows: [TextRow]) -> Bool {
+        var below = 0, above = 0
+        for date in dates where !items.contains(date) {
+            let y = rows[date].box.midY
+            let upper = items.last { $0 < date }.map { y - rows[$0].box.midY }
+            let lower = items.first { $0 > date }.map { rows[$0].box.midY - y }
+            switch (upper, lower) {
+            case let (up?, low?) where up < low * 0.9: below += 1
+            case let (up?, low?) where low < up * 0.9: above += 1
+            case (_?, nil): below += 1
+            case (nil, _?): above += 1
+            default: break
+            }
+        }
+        return below > above
+    }
+
+    private func listDate(of row: Int, isBelow: Bool, dates: [Int: Date], amountRows: [Int], rows: [TextRow]) -> Suggestion<Date> {
+        if let own = dates[row] { return Suggestion(own, confidence: 0.85, boxes: [rows[row].box]) }
+        let before = dates.keys.filter { $0 < row }.max()
+        if isBelow {
+            let limit = amountRows.first { $0 > row } ?? rows.count
+            if let own = dates.keys.filter({ $0 > row && $0 < limit }).min(), let date = dates[own] {
+                return Suggestion(date, confidence: 0.85, boxes: [rows[own].box])
+            }
+            // Ekranın altında kesilmiş: tarihi görünmüyor. Üstteki işlemin tarihi yalnız bir tahmindir.
+            return Suggestion(before.flatMap { dates[$0] } ?? now, confidence: 0.3)
+        }
+        if let before, let date = dates[before] { return Suggestion(date, confidence: 0.85, boxes: [rows[before].box]) }
+        return Suggestion(now, confidence: 0.2)
+    }
+
+    /// Kart hareketinin sonundaki şehir ve ülke kodu: "… ESKISEHIR TR". Yalnız ülke kodu varken atılır.
+    static func withoutCity(_ description: String) -> String {
+        var words = description.split(separator: " ").map(String.init)
+        guard words.count >= 2, words.last == "TR" || words.last == "TUR" else { return description }
+        words.removeLast()
+        if words.count >= 2, Self.cities.contains(CaptureText.fold(words[words.count - 1])) { words.removeLast() }
+        return words.joined(separator: " ")
+    }
+
+    private static let cities: Set<String> = [
+        "adana", "adiyaman", "afyonkarahisar", "afyon", "agri", "aksaray", "amasya", "ankara", "antalya", "ardahan", "artvin", "aydin",
+        "balikesir", "bartin", "batman", "bayburt", "bilecik", "bingol", "bitlis", "bolu", "burdur", "bursa", "canakkale", "cankiri",
+        "corum", "denizli", "diyarbakir", "duzce", "edirne", "elazig", "erzincan", "erzurum", "eskisehir", "gaziantep", "giresun",
+        "gumushane", "hakkari", "hatay", "igdir", "isparta", "istanbul", "izmir", "kahramanmaras", "karabuk", "karaman", "kars",
+        "kastamonu", "kayseri", "kilis", "kirikkale", "kirklareli", "kirsehir", "kocaeli", "konya", "kutahya", "malatya", "manisa",
+        "mardin", "mersin", "mugla", "mus", "nevsehir", "nigde", "ordu", "osmaniye", "rize", "sakarya", "samsun", "sanliurfa", "siirt",
+        "sinop", "sirnak", "sivas", "tekirdag", "tokat", "trabzon", "tunceli", "usak", "van", "yalova", "yozgat", "zonguldak",
+    ]
 
     // MARK: Bildirim / SMS
 
@@ -358,5 +531,27 @@ public enum DuplicateCheck {
         if a.hasPrefix(b) || b.hasPrefix(a) { return 1 }
         let distance = CaptureText.distance(a, b)
         return 1 - Double(distance) / Double(max(a.count, b.count))
+    }
+}
+
+/// Aynı görüntünün iki okumasından hangisi daha anlaşılır (bütün fotoğraf / bulunup büyütülen fiş).
+extension CaptureParser {
+    /// Banka listesi ve bildirim ekranları kırpılmaz. Toplamı emin okunmuş fişte de ikinci okumaya gerek yok.
+    public static func needsCloserLook(_ lines: [TextLine]) -> Bool {
+        let result = CaptureParser().parse(lines)
+        switch result.kind {
+        case .bankList, .notification: return false
+        case .receipt, .unknown: return (result.drafts.first?.amount?.confidence ?? 0) < 0.9
+        }
+    }
+
+    public static func isBetter(_ lines: [TextLine], than other: [TextLine]) -> Bool { score(lines) > score(other) }
+
+    private static func score(_ lines: [TextLine]) -> Double {
+        let result = CaptureParser().parse(lines)
+        guard let draft = result.drafts.first else { return 0 }
+        // Tutar en önemlisi; satır sayısı yalnız eşitlikte karar verir.
+        return (draft.amount?.confidence ?? 0) * 3 + (draft.merchant?.confidence ?? 0)
+            + draft.date.confidence * 0.5 + min(Double(lines.count), 100) / 1000
     }
 }

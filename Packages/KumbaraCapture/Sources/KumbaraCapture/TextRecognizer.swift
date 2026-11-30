@@ -36,9 +36,15 @@ public enum TextRecognizer {
             return try await recognizePDF(data)
         }
         guard let image = ImageLoader.cgImage(from: data, maxPixel: 3000) else { throw CaptureError.unreadableImage }
-        let lines = try await recognize(image)
-        guard !lines.isEmpty else { throw CaptureError.noText }
-        return RecognizedDocument(lines: lines, preview: image)
+        let whole = RecognizedDocument(lines: try await recognize(image), preview: image)
+        // Fotoğrafta fiş küçük ya da eğik olabilir: belge kamerasının yaptığı gibi bulunup düzeltilir ve
+        // büyütülür. İki okumadan fişi daha iyi anlaşılan kullanılır; bulunamazsa ya da kötüyse bütün fotoğraf.
+        if CaptureParser.needsCloserLook(whole.lines), let cropped = await ReceiptFinder.crop(image),
+           let lines = try? await recognize(cropped), CaptureParser.isBetter(lines, than: whole.lines) {
+            return RecognizedDocument(lines: lines, preview: cropped)
+        }
+        guard !whole.lines.isEmpty else { throw CaptureError.noText }
+        return whole
     }
 
     private static func recognizePDF(_ data: Data) async throws -> RecognizedDocument {

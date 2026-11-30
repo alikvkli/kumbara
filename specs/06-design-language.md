@@ -85,6 +85,9 @@ Liquid Glass'ın temel ilkesi, uygulamamızın da temel ilkesidir:
 
 - Yalnız **SF Symbols 7**, sistem rendering modları (hiyerarşik; kategori
   rozetinde palet). Emoji ikon yok.
+- **Altının simgesi yoktur** (kullanıcı kararı, 2026-11-29): çizilen rozetler denendi, beğenilmedi. Türlerin karıştığı
+  listelerde (Birikim, hedef, plan, alarm) hiçbir varlıkta simge gösterilmez ki adlar aynı hizada kalsın.
+- **İstisna — döviz:** varlık seçicinin Döviz bölümünde yuvarlak bayrak (`AssetBadge`, `Tools/asset-icons/generate.py`).
 - Sembol animasyonları anlam taşıdığında: kayıt onaylandığında bir kez
   `checkmark` için `.symbolEffect(.drawOn)`; yenileme sırasında `.rotate`
   yalnız aktifken. Dekoratif sürekli animasyon yok.
@@ -192,10 +195,10 @@ TabView {
 ## 8. Widget'lar, ikon, sistem yüzeyleri
 
 - **Uygulama ikonu:** Icon Composer ile **çok katmanlı Liquid Glass ikonu**
-  (iOS/macOS 27): arka plan katmanı düz petrol yeşili; ön katmanda geometrik
-  kumbara formu, yuva kesiğinde seçici kırılma (refraction). Açık, koyu, şeffaf
+  (iOS/macOS 27): arka plan katmanı düz petrol yeşili; ön katmanda üst kolu
+  altın sikke olan geometrik K işareti. Açık, koyu, şeffaf
   (clear) ve renklendirilmiş (tinted) varyantlar Icon Composer önizlemesinde
-  kontrol edilir. Metin, gradyan, emoji yok.
+  kontrol edilir. Tek harf işareti dışında metin, gradyan, emoji yok.
 - **Widget'lar (REQ-X5):** `widgetRenderingMode` desteği — tam renk, vurgulu
   (accented) ve şeffaf modlarda okunur kalmalı; vurgulanacak öğeler
   `.widgetAccentable()`. Boyutlar: küçük (gram altın), orta (portföy + günlük

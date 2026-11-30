@@ -158,6 +158,8 @@ public enum MerchantDirectory {
         ("eczane", "health.pharmacy"), ("eczanesi", "health.pharmacy"),
         ("restoran", "dining.restaurant"), ("lokanta", "dining.restaurant"), ("kebap", "dining.restaurant"),
         ("cafe", "dining.cafe"), ("kahve", "dining.cafe"), ("pastane", "dining.cafe"),
+        ("toplu tasima", "transport.public"), ("tramvay", "transport.public"), ("otobus", "transport.public"),
+        ("sinema", "entertainment"), ("taksi", "transport.taxi"),
         ("market", "market.food"), ("gida", "market.food"), ("bakkal", "market.food"),
     ]
 
@@ -180,9 +182,23 @@ public enum MerchantDirectory {
         return nil
     }
 
+    /// OCR'ın bir-iki harfi yanlış okuduğu uzun zincir adı, satır başında. Kısa adlar (BİM, Şok) yanlış
+    /// eşleşeceğinden yalnız 8 harf ve üstü aranır.
+    static func fuzzyLookup(_ raw: String) -> Entry? {
+        let words = MerchantKey.normalize(raw).split(separator: " ").map(String.init)
+        for (chain, entry) in chains where chain.count >= 8 {
+            let count = chain.split(separator: " ").count
+            guard words.count >= count else { continue }
+            let window = words.prefix(count).joined(separator: " ")
+            if abs(window.count - chain.count) <= 1, CaptureText.distance(window, chain) <= (chain.count >= 12 ? 2 : 1) { return entry }
+        }
+        return nil
+    }
+
     public static func category(forText raw: String) -> String? {
         if let entry = lookup(raw), let key = entry.categoryKey { return key }
         let words = Set(MerchantKey.normalize(raw).split(separator: " ").map(String.init))
-        return keywords.first { words.contains($0.word) }?.categoryKey
+        let key = MerchantKey.normalize(raw)
+        return keywords.first { $0.word.contains(" ") ? key.contains($0.word) : words.contains($0.word) }?.categoryKey
     }
 }

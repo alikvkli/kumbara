@@ -38,6 +38,22 @@ public struct TextLine: Hashable, Sendable, Codable {
     }
 }
 
+extension TextLine {
+    /// Çok satırlı metin bloğunu satırlara böler; kutu eşit paylaştırılır. Canlı tarayıcı (DataScanner) paragraf
+    /// döndürür: bölünmezse bütün blok tek satır sayılır, etiketle tutar yanlış eşleşir.
+    public static func lines(inBlock text: String, box: TextBox, confidence: Double = 1) -> [TextLine] {
+        let parts = text.components(separatedBy: .newlines)
+        guard parts.count > 1 else { return [TextLine(text: text, box: box, confidence: confidence)] }
+        let step = box.height / Double(parts.count)
+        return parts.enumerated().compactMap { index, part in
+            guard !part.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+            // Satır araları boşluktur; yükseklik %80 alınmazsa komşu satırlar aynı satır sanılır.
+            return TextLine(text: part, box: TextBox(x: box.x, y: box.y + (Double(index) + 0.1) * step,
+                                                     width: box.width, height: step * 0.8), confidence: confidence)
+        }
+    }
+}
+
 /// Aynı yatay hizadaki parçalar birleştirilmiş görsel satır ("TOPLAM ........ *1.249,90").
 public struct TextRow: Hashable, Sendable {
     public var parts: [TextLine]

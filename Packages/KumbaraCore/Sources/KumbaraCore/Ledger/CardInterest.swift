@@ -28,15 +28,14 @@ public struct CardInterestRates: Hashable, Sendable {
 
     /// Yeniden eskiye. Yeni tablo geldiğinde başa eklenir.
     public static let history: [CardInterestRates] = [
-        // 1 Aralık 2026: referans oran %2,94. Son dilimin gecikme faizi duyuruda ayrıca geçmiyor;
-        // diğer dilimlerdeki 0,30 puanlık fark korunarak yazıldı (specs/11 §2, doğrulanacak).
+        // 1 Aralık 2026: referans oran %2,94 (TCMB tablosu, 29 Kasım 2026'da okundu).
         CardInterestRates(effective: LedgerMonth(year: 2026, month: 12), tiers: [
             Tier(upTo: 30_000, contractual: Decimal(string: "0.0308")!, late: Decimal(string: "0.0338")!),
             Tier(upTo: 180_000, contractual: Decimal(string: "0.0358")!, late: Decimal(string: "0.0388")!),
             Tier(upTo: nil, contractual: Decimal(string: "0.0408")!, late: Decimal(string: "0.0438")!),
         ]),
-        // 30 Kasım 2026'ya kadar.
-        CardInterestRates(effective: LedgerMonth(year: 2024, month: 1), tiers: [
+        // 1 Ocak – 30 Kasım 2026: on bir ayın hepsinde aynı (TCMB tablosu).
+        CardInterestRates(effective: LedgerMonth(year: 2026, month: 1), tiers: [
             Tier(upTo: 30_000, contractual: Decimal(string: "0.0325")!, late: Decimal(string: "0.0355")!),
             Tier(upTo: 180_000, contractual: Decimal(string: "0.0375")!, late: Decimal(string: "0.0405")!),
             Tier(upTo: nil, contractual: Decimal(string: "0.0425")!, late: Decimal(string: "0.0455")!),

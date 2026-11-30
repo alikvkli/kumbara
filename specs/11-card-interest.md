@@ -14,12 +14,11 @@ eklenecek faiz ve vergi, ve hep asgari ödenirse borcun kaç ayda, kaç lira mal
 
   | Geçerlilik | ≤ ₺30.000 | ₺30.000–180.000 | > ₺180.000 |
   |---|---|---|---|
-  | 1 Aralık 2026 → | akdi %3,08 · gecikme %3,38 | %3,58 · %3,88 | %4,08 · %4,38* |
-  | → 30 Kasım 2026 | %3,25 · %3,55 | %3,75 · %4,05 | %4,25 · %4,55 |
+  | 1 Aralık 2026 → | akdi %3,08 · gecikme %3,38 | %3,58 · %3,88 | %4,08 · %4,38 |
+  | 1 Ocak – 30 Kasım 2026 | %3,25 · %3,55 | %3,75 · %4,05 | %4,25 · %4,55 |
 
-  Kaynak: TCMB "Kredi Kartı İşlemlerinde Uygulanacak Azami Faiz Oranları" (24 Kasım 2026
-  duyurusu, haberlerden doğrulandı). *Son dilimin yeni gecikme oranı haberlerde geçmiyor; diğer
-  dilimlerdeki 0,30 puanlık fark korunarak yazıldı, **TCMB sayfasından doğrulanmalı.**
+  Kaynak: TCMB "Kredi Kartı İşlemlerinde Uygulanacak Azami Faiz Oranları" sayfasındaki
+  tablo (29 Kasım 2026'da okundu). Yalnız bugünün oranı kullanılır; 2026 öncesi tutulmaz.
   Kurumsal kart, nakit avans ve yabancı para kart kapsam dışı.
 - **Vergi:** faizin %15'i KKDF + %15'i BSMV.
 - **Asgari ödeme (BDDK, 1 Ekim 2026):** kart limiti ₺100.000 ve altı → dönem borcunun %20'si,
@@ -74,4 +73,4 @@ Yalnız TL kartta ve ödenmemiş ekstre varken; bağlantıda "+₺641 faiz".
 - **F3:** Kartın oranı ve limit seçimi yedeğe girmiyor (UserDefaults).
 - **F4:** ₺100 kapanış eşiği ve 30 günlük dönem varsayımı (bankalar faizi gün gün ve kesimden
   kesime hesaplar; sonuç "yaklaşık").
-- **F5:** Son dilim gecikme faizi %4,38 doğrulanmadı (§2).
+- **F5:** Son dilim gecikme faizi %4,38 TCMB tablosundan doğrulandı (2026-11-29).

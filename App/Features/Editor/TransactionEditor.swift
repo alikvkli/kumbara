@@ -328,7 +328,7 @@ struct TransactionEditor: View {
 
     private var merchantSection: some View {
         Section {
-            TextField("Satıcı", text: $merchant, prompt: Text("Örn. Migros"))
+            TextField("Satıcı", text: $merchant, prompt: Text("Örn. Çınar Market"))
                 .focused($focus, equals: .merchant)
                 #if os(iOS)
                 .textContentType(.organizationName)

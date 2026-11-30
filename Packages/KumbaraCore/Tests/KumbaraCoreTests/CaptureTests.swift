@@ -192,6 +192,19 @@ struct CaptureUnitTests {
         #expect(CaptureParser.cleanMerchant("IŞIK ECZANESİ") == "Işık Eczanesi")
     }
 
+    @Test("Satıcı adı adres sanılmaz", arguments: [
+        "MAHALLE MARKET", "HİLAL OTEL", "TARİHİ SULTAN KÖFTECİSİ", "CADDEBOSTAN FIRIN", "SAAT DÜNYASI", "FİSTO TUHAFİYE",
+        "ARMAHA GİYİM", "NOSTALJİ KAFE",
+    ])
+    func merchantIsNotAddress(text: String) { #expect(!CaptureParser.isAddressOrReceiptInfo(CaptureText.fold(text))) }
+
+    @Test("Adres ve fiş bilgisi satırları", arguments: [
+        "BARBAROS MAH. LALE SK. NO:4", "ATATÜRK MAH LALE SOKAK", "YENİ MAHALLESİ", "BAĞDAT CADDESİ", "İSTİKLAL CAD", "TEL:02125550101",
+        "TEL 0212 555 01 01", "TELEFON: 555", "TARİH: 12.11.2026", "FİŞ TARİHİ", "SAAT 14:05", "BİLGİ FİŞİ", "KADIKÖY ŞUBESİ",
+        "VERGİ DAİRESİ", "www.ornek.com", "ATATÜRK BULVARI", "MERKEZ MAĞAZASI", "TARİH",
+    ])
+    func addressLines(text: String) { #expect(CaptureParser.isAddressOrReceiptInfo(CaptureText.fold(text))) }
+
     @Test("Mükerrer kontrolü (REQ-C6)")
     func duplicates() {
         var cal = Calendar(identifier: .gregorian)

@@ -56,6 +56,18 @@ Görüntü ─▶ OCR (Vision) ─▶ [TextLine] ─▶ Belge sınıflandırıc�
    doğrulanan model değeri doldurur. Bilinen zincir satıcısına model dokunmaz.
    En fazla 5 sn beklenir; Ayarlar › Fiş okuma › Akıllı kontrol ile kapatılabilir.
 
+### 2.6 Toplam, ödeme ve görüntü (2026-11-29)
+- "Ödenecek KDV Dahil Tutar" toplamdır; KDV geçen öteki satırlar ve KDV dökümü satırları (oran, matrah, KDV, dahil) değildir.
+- Toplam ödeme satırı ve KDV dökümünün toplamıyla sağlanır: ikisi aynı, etiketli tutar farklıysa ikisinin tutarı kullanılır.
+  Toplam okunamazsa sırayla ödeme satırı, KDV dökümünün toplamı (düşük güven), en büyük tutar.
+- Uzun zincir adları bir-iki harf hatasıyla da tanınır. Adres kelimeleri bütün kelime olarak aranır.
+- Kartla/nakit ödeme okunur; onayda varsayılan hesap uymuyorsa ve tek uygun hesap (ya da tek kart) varsa o seçilir.
+- **Galeri/dosya:** toplam emin okunmadıysa fiş bulunur, perspektifi düzeltilir, büyütülür, yeniden okunur; iyi olan kullanılır.
+- **Hesap hareketi:** tarih işlemin altında da üstünde de olabilir; her tarih en yakın işleme göre karar verir. Altta kesilmiş
+  işlemin tarihi düşük güvenle gelir ("tarihi kontrol et"). Bölüm toplamları ("Bekleyen İşlemler", "Dönem İçi Harcamaları")
+  işlem değildir. Sondaki şehir + ülke kodu satıcı adından atılır. Her hareket kaydedilmeden düzenlenebilir.
+- **Canlı tarama:** tarayıcı çok satırlı blok verir; satırlara bölünür (`TextLine.lines(inBlock:)`).
+
 ## 3. Güven ve onay (REQ-C4)
 Her alan `Confidence` (0–1) taşır. Onay ekranı:
 - Görüntü üstte, tespit edilen kutu (tutar/tarih/satıcı) **görüntü üzerinde

@@ -73,6 +73,12 @@ struct CaptureEntry: ViewModifier {
             .task {
                 // UI testi / ekran görüntüsü: örnek fiş gerçek Vision OCR'ından geçer.
                 let arguments = ProcessInfo.processInfo.arguments
+                #if DEBUG
+                if arguments.contains("-ui-testing"), arguments.contains("-demo-activity"), let data = DemoActivityImage.png() {
+                    await session.process(data: data, contentType: .png)
+                    return
+                }
+                #endif
                 guard arguments.contains("-ui-testing"), arguments.contains("-demo-capture"),
                       let url = Bundle.main.url(forResource: "DemoReceipt", withExtension: "jpg"),
                       let data = try? Data(contentsOf: url) else { return }
