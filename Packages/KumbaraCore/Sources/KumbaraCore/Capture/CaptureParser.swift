@@ -300,7 +300,7 @@ public struct CaptureParser: Sendable {
     private static func softened(_ word: String) -> String {
         let turkish = Locale(identifier: "tr_TR")
         guard word == word.uppercased(with: turkish), word.count > 3 else { return word }
-        if word.contains(where: { "ÇĞİÖŞÜ".contains($0) }) { return word.prefix(1) + word.dropFirst().lowercased(with: turkish) }
+        if word.contains(where: { "ÇĞİÖŞÜ".contains($0) }) { return String(word.prefix(1)) + word.dropFirst().lowercased(with: turkish) }
         let letters = Array(word)
         var output = ""
         var previous: Character?
@@ -389,7 +389,7 @@ public struct CaptureParser: Sendable {
                 description = description.replacingOccurrences(of: #"^\s*\d{1,2}\s+"#, with: "", options: .regularExpression)
             }
             description = description.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-                .trimmingCharacters(in: CharacterSet(charactersIn: " -–·|"))
+                .trimmingCharacters(in: CharacterSet(charactersIn: " -–·|₺$€+"))
             // "Transfer İşlemleri" gibi grup başlığıysa alttaki "Alıcı : Ad Soyad" daha anlamlı.
             if CaptureText.fold(description).hasSuffix("islemleri"), let counterparty = Self.counterparty(rows, after: index) {
                 description = counterparty
