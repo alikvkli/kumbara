@@ -36,7 +36,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Test KumbaraCore
-        run: swift test --package-path Packages/KumbaraCore -Xswiftc -warnings-as-errors
+        shell: bash
+        run: |
+          swift test --package-path Packages/KumbaraCore -Xswiftc -warnings-as-errors 2>&1 | tee /tmp/core.log
+      # Hata satırları açıklama olarak da yazılır: günlüğe girmeden görülür.
+      - name: Annotate errors
+        if: failure()
+        shell: bash
+        run: grep -E "error:|✘|Fatal" /tmp/core.log | sort -u | head -8 | sed 's/^/::error::/'
       - name: Test KumbaraMarket
         run: swift test --package-path Packages/KumbaraMarket -Xswiftc -warnings-as-errors
 
