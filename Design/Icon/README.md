@@ -1,21 +1,20 @@
 # Uygulama ikonu
 
-**Konsept:** Kumbaranın yuvasına giren altın sikke. Hem "biriktirme" hem de
-uygulamanın altın/birikim takibini tek görüntüde anlatır. Düz petrol yeşili zemin,
-geometrik formlar; metin, gradyan, emoji yok (specs/06 §8).
+**Konsept:** Kumbara'nın K'si; üst kolu altın bir sikke. Tek harf işareti küçük boyutta da
+marka olarak okunur, sikke biriktirmeyi anlatır. Düz petrol yeşili zemin, geometrik formlar;
+sözcük, gradyan, emoji yok (specs/06 §8).
 
 | Dosya | Ne |
 |---|---|
-| `layers/coin.svg`, `layers/body.svg` | Kaynak katmanlar (1024×1024 pt tuval) |
+| `layers/coin.svg`, `layers/k.svg` | Kaynak katmanlar (1024×1024 pt tuval) |
 | `../../App/Resources/AppIcon.icon` | Icon Composer paketi: iki cam katman, düz zemin. Xcode bunu derler. |
 | `export/*.png` | Önizleme ve yedek düz PNG'ler (açık, koyu, renklendirilmiş) |
 | `compose.html` | Katmanları tarayıcıda birleştirip PNG üretmek için |
 
-Renkler: zemin `#1F5E5B` (AccentColor), gövde `#F4EFE4`, yuva `#123F3D`,
-sikke `#E2B13C` / halka `#B8862A`.
+Renkler: zemin `#1F5E5B` (AccentColor), koyu zemin `#122B2A`, harf `#F7F3EA`, sikke `#E9B949`.
 
-Reddedilen denemeler: sikke gövdenin üstünde tam daire olarak durduğunda
-figür "baş + omuz" gibi okunuyordu; sikkeyi yuvaya gömmek bunu çözdü.
+Reddedilen denemeler: yuvaya giren sikke (ilk ikon; küçükte kask ya da çanta gibi okunuyordu),
+yükselen çubuklar (bilinen bir analitik logosuna benziyordu), sikke yığını (menü simgesi gibi),
+kase ve sikke (yumurta gibi).
 
-Icon Composer'da açıp kırılma (refraction) ve koyu/şeffaf varyant ince ayarı
-bir Mac'te yapılabilir; katman yapısı buna hazır.
+`.icon` paketini Apple'ın işleyicisiyle PNG'ye çevirmek: Icon Composer içindeki `ictool --export-image`.

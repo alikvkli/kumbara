@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Gövde ve tek kalınlıkta, teğet kıvrımlı bacak; ikisi de y=232..792. -->
+  <path d="M316 296 V728 M316 520 H376 C418 520 460 531 496 560 L708 728" fill="none" stroke="#F7F3EA" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
