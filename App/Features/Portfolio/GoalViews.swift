@@ -19,6 +19,8 @@ struct GoalsSection: View {
                 }
             }
             Button("Hedef ekle", systemImage: "plus.circle") { isAdding = true }
+                // Bölüme değil düğmeye: bölüme konan sayfa her satıra uygulanır ve açılınca kapanabilir.
+                .sheet(isPresented: $isAdding) { GoalEditor(editing: nil) }
         } header: {
             Text("Hedefler")
         } footer: {
@@ -26,7 +28,6 @@ struct GoalsSection: View {
                 Text("\"Düğün için 20 çeyrek\" ya da \"Ev için ₺500.000\" gibi bir hedef koy; alım kaydederken hangi hedef için olduğunu seç.")
             }
         }
-        .sheet(isPresented: $isAdding) { GoalEditor(editing: nil) }
     }
 }
 
@@ -185,7 +186,6 @@ struct GoalDetailView: View {
                 ForEach(assigned) { record in
                     if let trade = record.trade {
                         HStack {
-                            AssetBadge(asset: trade.asset)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: "\(trade.asset.formatQuantity(trade.quantity, locale: locale)) \(trade.asset.unitLabel) \(trade.asset.displayName())")
                                 Text(trade.date, format: .dateTime.day().month().year()).font(.footnote).foregroundStyle(.secondary)
@@ -232,8 +232,6 @@ struct GoalEditor: View {
     @Environment(\.locale) private var locale
 
     private enum Kind: Hashable { case quantity, amount }
-    private static let assets: [AssetCode] = [.gold(.quarter), .gold(.gram24), .gold(.half), .gold(.full), .gold(.republic),
-                                              .gold(.bracelet22), .fx(.USD), .fx(.EUR)]
 
     @State private var name = ""
     @State private var kind: Kind = .quantity
@@ -260,9 +258,7 @@ struct GoalEditor: View {
                 }
                 Section {
                     if kind == .quantity {
-                        Picker("Varlık", selection: $asset) {
-                            ForEach(Self.assets, id: \.self) { Text(verbatim: $0.displayName()).tag($0) }
-                        }
+                        AssetField(asset: $asset)
                     }
                     HStack {
                         AmountField(kind == .quantity ? "Miktar" : "Tutar", text: $targetText)

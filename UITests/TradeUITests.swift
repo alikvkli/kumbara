@@ -95,6 +95,10 @@ final class TradeUITests: XCTestCase {
         let tab = app.tabBars.buttons["Birikim"]
         XCTAssertTrue(tab.waitForExistence(timeout: 15))
         tab.tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.swipeUp(velocity: .slow)
+        shot(app, "birikim")
+        app.swipeDown()
         app.buttons["Alım/satım ekle"].firstMatch.tap()
 
         let bar = app.navigationBars.containing(.button, identifier: "Kaydet").firstMatch
@@ -110,6 +114,9 @@ final class TradeUITests: XCTestCase {
         let byPrefix = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Gram altın")).firstMatch
         XCTAssertTrue(gram.exists || byPrefix.waitForExistence(timeout: 5))
         shot(app, "varlik")
+        app.swipeUp()
+        shot(app, "varlik-doviz")
+        app.swipeDown()
         (gram.exists ? gram : byPrefix).tap()
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1)
@@ -144,5 +151,35 @@ final class TradeUITests: XCTestCase {
         app.buttons["Döviz"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Döviz"].waitForExistence(timeout: 5))
         shot(app, "doviz")
+    }
+
+    /// Plan ve hedef, alım ekranıyla aynı tam varlık listesini kullanır.
+    @MainActor
+    func testPlanUsesFullAssetList() throws {
+        let app = launch()
+        let tab = app.tabBars.buttons["Birikim"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        tab.tap()
+        let add = app.buttons["Plan ekle"].firstMatch
+        for _ in 0..<8 where !(add.exists && add.isHittable && add.frame.maxY < app.frame.maxY - 150) { app.swipeUp(velocity: .slow) }
+        Thread.sleep(forTimeInterval: 1.5)  // kaydırma dursun; yoksa dokunuş kaydırmayı durdurur
+        add.tap()
+        let field = app.buttons["asset.field"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        XCTAssertTrue(app.navigationBars["Varlık"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 4)
+        shot(app, "plan-varlik")
+        let bitcoin = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Bitcoin")).firstMatch
+        for _ in 0..<5 where !(bitcoin.exists && bitcoin.isHittable) { app.swipeUp() }
+        bitcoin.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.label.contains("Bitcoin"), field.label)
+        app.textFields["plan.value"].tap()
+        app.typeText("0,01")
+        shot(app, "plan")
+        app.buttons["Kaydet"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Bitcoin")).firstMatch
+            .waitForExistence(timeout: 5))
     }
 }

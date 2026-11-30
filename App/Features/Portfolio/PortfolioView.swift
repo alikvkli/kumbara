@@ -137,11 +137,7 @@ struct PortfolioView: View {
                                     .monospacedDigit()
                                     .foregroundStyle(position.realizedPnL >= 0 ? Color.green : Color.red)
                             } label: {
-                                Label {
-                                    Text(verbatim: position.asset.displayName(customName: customName(position.asset)))
-                                } icon: {
-                                    AssetBadge(asset: position.asset)
-                                }
+                                Text(verbatim: position.asset.displayName(customName: customName(position.asset)))
                             }
                         }
                     }
@@ -240,7 +236,6 @@ private struct PositionRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            AssetBadge(asset: position.asset)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(verbatim: name).lineLimit(1)

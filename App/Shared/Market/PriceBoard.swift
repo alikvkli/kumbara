@@ -49,7 +49,15 @@ final class PriceBoard {
     }
 
     /// Diskteki son fiyatlar (çevrimdışı açılış).
+    /// Serbest varlık adları (iCloud'dan inenler dahil); plan ve bildirim metinleri buradan okur.
+    private func reloadCustomNames() {
+        guard let assets = try? container.mainContext.fetch(FetchDescriptor<CustomAsset>()) else { return }
+        let names = Dictionary(assets.map { ($0.code, $0.name) }, uniquingKeysWith: { a, _ in a })
+        AssetCode.customNames.withLock { $0 = names }
+    }
+
     func loadCached() {
+        reloadCustomNames()
         let cached = (try? store.latestQuotes()) ?? [:]
         quotes.merge(cached) { current, stored in current.asOf >= stored.asOf ? current : stored }
         let seed = Array(cached.values)
@@ -120,6 +128,7 @@ final class PriceBoard {
 
     /// Serbest varlığın fiyatı değişince panoya yansıt.
     func reloadManualQuotes() {
+        reloadCustomNames()
         for (asset, quote) in (try? store.latestQuotes()) ?? [:] where quote.source == .manual {
             quotes[asset] = quote
         }

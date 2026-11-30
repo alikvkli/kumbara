@@ -7,7 +7,6 @@ import SwiftUI
 /// sorulur; alım kullanıcı "Alımı kaydet"e basınca oluşur (C5). "Bir daha sorma" ile kapanır.
 struct SavingsSplitSheet: View {
     static let promptKey = "savings.splitPrompt"
-    private static let assets: [AssetCode] = [.gold(.gram24), .gold(.quarter), .fx(.USD), .fx(.EUR)]
     private static let percents: [Decimal] = [10, 15, 20, 25]
 
     let income: Decimal
@@ -34,11 +33,6 @@ struct SavingsSplitSheet: View {
             return plan.quantity(at: unitPrice) ?? 0
         }
         return unitPrice.map { SavingsSplit.quantity(for: budget, unitPrice: $0, wholeUnits: asset.unit == .piece) } ?? 0
-    }
-
-    private var assetChoices: [AssetCode] {
-        guard let asset = plan?.asset, !Self.assets.contains(asset) else { return Self.assets }
-        return Self.assets + [asset]
     }
 
     private var planText: String? {
@@ -78,9 +72,9 @@ struct SavingsSplitSheet: View {
                     }
                     .pickerStyle(.segmented)
                     .disabled(usesPlan)
-                    Picker("Varlık", selection: $asset) {
-                        ForEach(assetChoices, id: \.self) { Text(verbatim: $0.displayName()).tag($0) }
-                    }
+                    AssetField(asset: $asset)
+                        // Plan başka varlık içindir; farklı varlık seçilince miktarı plandan alınmaz.
+                        .onChange(of: asset) { _, new in if usesPlan, new != plan?.asset { usesPlan = false } }
                     if !goals.isEmpty {
                         Picker("Hedef", selection: $goalID) {
                             Text("Yok").tag(UUID?.none)
@@ -119,7 +113,7 @@ struct SavingsSplitSheet: View {
                     asset = rule.asset
                     goalID = rule.goalID
                 }
-                await board.refresh(including: Set(Self.assets).union(plan.map { [$0.asset] } ?? []))
+                await board.refresh(including: Set([asset]).union(plan.map { [$0.asset] } ?? []))
             }
         }
     }

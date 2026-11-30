@@ -106,6 +106,7 @@ struct QuickActionsToolbar: ViewModifier {
 /// Fiyat değişiminde yalnız sistemin rakam geçişi; yanıp sönme yok (specs/06 §5).
 struct MarketTickerAccessory: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(PriceBoard.self) private var board
     @Environment(AppRouter.self) private var router
     @Environment(\.locale) private var locale
@@ -115,7 +116,10 @@ struct MarketTickerAccessory: View {
     private var assets: [AssetCode] {
         let available = PriceBoard.tickerAssets.filter { board.quote($0) != nil }
         let shown = available.isEmpty ? PriceBoard.tickerAssets : available
-        return placement == .inline ? [shown[0]] : shown
+        if placement == .inline { return [shown[0]] }
+        // iPad'in kısa şeridine üç fiyat sığmıyor. Ölçüp seçen düzen (ViewThatFits) kullanılmaz: kaydırırken
+        // şerit küçülüp büyüdükçe uygulamayı meşgul edip kilitliyordu.
+        return sizeClass == .regular ? Array(shown.prefix(2)) : shown
     }
 
     var body: some View {
@@ -130,6 +134,7 @@ struct MarketTickerAccessory: View {
             }
             .font(.subheadline)
             .monospacedDigit()
+            .lineLimit(1)
             .padding(.horizontal)
         }
         .buttonStyle(.plain)

@@ -19,6 +19,8 @@ struct PlansSection: View {
                 }
             }
             Button("Plan ekle", systemImage: "plus.circle") { isAdding = true }
+                // Bölüme değil düğmeye: bölüme konan sayfa her satıra uygulanır ve açılınca kapanabilir.
+                .sheet(isPresented: $isAdding) { PlanEditor(editing: nil) }
         } header: {
             Text("Birikim planları")
         } footer: {
@@ -26,7 +28,6 @@ struct PlansSection: View {
                 Text("\"Her ayın 15'inde 2 gram altın\" gibi bir kural koy; gün gelince hatırlatılır, alım o günün fiyatıyla hazır olur.")
             }
         }
-        .sheet(isPresented: $isAdding) { PlanEditor(editing: nil) }
     }
 }
 
@@ -73,8 +74,7 @@ private struct PlanRow: View {
     var body: some View {
         if let rule = plan.rule {
             let progress = try? PlanStore(context: context).progress(of: plan)
-            HStack(spacing: 12) {
-                AssetBadge(asset: rule.asset)
+            HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: PlanText.title(rule, locale: locale)).font(.headline)
                     HStack(spacing: 4) {
@@ -214,8 +214,6 @@ struct PlanEditor: View {
 
     private enum Kind: Hashable { case quantity, amount }
     private enum When: Hashable { case monthly, salary }
-    private static let assets: [AssetCode] = [.gold(.gram24), .gold(.quarter), .gold(.half), .gold(.full), .gold(.republic),
-                                              .gold(.bracelet22), .fx(.USD), .fx(.EUR)]
 
     @State private var asset: AssetCode = .gold(.gram24)
     @State private var kind: Kind = .quantity
@@ -231,9 +229,7 @@ struct PlanEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Varlık", selection: $asset) {
-                        ForEach(Self.assets, id: \.self) { Text(verbatim: $0.displayName()).tag($0) }
-                    }
+                    AssetField(asset: $asset)
                     Picker("Ne kadar", selection: $kind) {
                         Text("Miktar").tag(Kind.quantity)
                         Text("TL tutarı").tag(Kind.amount)

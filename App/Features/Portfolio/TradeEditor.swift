@@ -82,12 +82,7 @@ struct TradeEditor: View {
                     } label: {
                         LabeledContent("Varlık") {
                             if let asset {
-                                // `Label` değil: form satırında dikeyde büyüyüp satırı şişiriyordu.
-                                HStack(spacing: 8) {
-                                    AssetBadge(asset: asset)
-                                    Text(verbatim: asset.displayName(customName: customName(asset)))
-                                }
-                                .fixedSize(horizontal: false, vertical: true)
+                                Text(verbatim: asset.displayName(customName: customName(asset)))
                             } else {
                                 Text("Seç")
                             }
@@ -289,6 +284,20 @@ struct TradeEditor: View {
     }
 }
 
+/// Formda varlık satırı: tam seçiciyi açar. Plan, hedef ve birikime ayır aynı listeyi kullanır.
+struct AssetField: View {
+    @Binding var asset: AssetCode
+
+    var body: some View {
+        NavigationLink {
+            AssetPicker(selection: Binding(get: { asset }, set: { if let value = $0 { asset = value } }))
+        } label: {
+            LabeledContent("Varlık") { Text(verbatim: asset.displayName()) }
+        }
+        .accessibilityIdentifier("asset.field")
+    }
+}
+
 /// Varlık seçici (REQ-P2): altın türleri, metaller, döviz, kripto, serbest varlıklar.
 struct AssetPicker: View {
     @Binding var selection: AssetCode?
@@ -316,6 +325,14 @@ struct AssetPicker: View {
             }
         }
         .navigationTitle("Varlık")
+        // Liste açıkken fiyatlar gelsin; yoksa yalnız daha önce izlenen varlıkların fiyatı görünüyordu.
+        .task {
+            let assets = Set(PriceBoard.marketAssets + Self.cryptos.map { .crypto($0) })
+            let token = board.watch(assets)
+            defer { board.unwatch(token) }
+            await board.refresh(including: assets)
+            while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
+        }
         .sheet(isPresented: $creatingCustom) {
             CustomAssetEditor(asset: nil) { created in
                 selection = created.code
@@ -330,7 +347,7 @@ struct AssetPicker: View {
             dismiss()
         } label: {
             HStack {
-                AssetBadge(asset: asset)
+                if !asset.isGold { AssetBadge(asset: asset) }
                 Text(verbatim: asset.displayName(customName: name))
                 Spacer()
                 if let quote = board.quote(asset) {

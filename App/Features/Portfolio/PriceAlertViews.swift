@@ -152,7 +152,6 @@ private struct AlertRow: View {
     var body: some View {
         if let rule = alert.rule {
             HStack {
-                AssetBadge(asset: rule.asset)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: rule.asset.displayName())
                     Group {

@@ -1,8 +1,12 @@
 import KumbaraCore
 import KumbaraData
 import SwiftUI
+import Synchronization
 
 extension AssetCode {
+    /// Serbest varlıkların adları: plan, hedef ve bildirim metni varlığı yalnız koduyla bilir. `PriceBoard` doldurur.
+    static let customNames = Mutex<[AssetCode: String]>([:])
+
     /// Kullanıcıya gösterilen ad. Serbest varlıkta `customName` verilmeli.
     func displayName(customName: String? = nil) -> String {
         switch self {
@@ -35,7 +39,7 @@ extension AssetCode {
         case .crypto(let id):
             Self.cryptoNames[id] ?? id.capitalized
         case .custom:
-            customName ?? String(localized: "Diğer varlık")
+            customName ?? Self.customNames.withLock { $0[self] } ?? String(localized: "Diğer varlık")
         }
     }
 
@@ -74,6 +78,16 @@ extension AssetCode {
         case .crypto: "bitcoinsign"
         case .custom: "chart.bar"
         }
+    }
+
+    var isGold: Bool {
+        if case .gold = self { true } else { false }
+    }
+
+    /// Asset kataloğundaki çizim (`Tools/asset-icons/generate.py`); yoksa `systemImage` kullanılır.
+    var artworkName: String? {
+        guard case .fx(let code) = self, ["USD", "EUR", "GBP", "CHF"].contains(code.rawValue) else { return nil }
+        return "varlik-fx-\(code.rawValue)"
     }
 
     var tint: Color {
@@ -216,11 +230,20 @@ struct QuoteProvenance: View {
     }
 }
 
-/// Varlık sembolü: kategori rozetiyle aynı dil (yalnız SF Symbol, renk anlamlı).
+/// Varlık simgesi: dövizde yuvarlak bayrak, kripto ve diğerlerinde SF Symbol. Altının simgesi yoktur
+/// (specs/06 §5); bu yüzden yalnız türü tek olan bölümde kullanılır, karışık listede adlar hizasız kalırdı.
 struct AssetBadge: View {
     let asset: AssetCode
 
     var body: some View {
-        CategoryBadge(systemImage: asset.systemImage, color: asset.tint)
+        if let artwork = asset.artworkName {
+            Image(artwork)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 28, height: 28)
+                .accessibilityHidden(true)
+        } else {
+            CategoryBadge(systemImage: asset.systemImage, color: asset.tint)
+        }
     }
 }

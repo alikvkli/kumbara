@@ -151,7 +151,10 @@ final class ScreenshotTests: XCTestCase {
                 fx.tap()
                 Thread.sleep(forTimeInterval: 1)
                 try shot("7b-piyasa-doviz")
-                app.buttons["Altın"].firstMatch.tap()
+                // Altın artık başlık menüsünde; sonraki koşu için seçimi geri al.
+                title.tap()
+                let gold = app.buttons["Altın"].firstMatch
+                if gold.waitForExistence(timeout: 2) { gold.tap() }
             }
             app.buttons["Bitti"].firstMatch.tap()
         }
