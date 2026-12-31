@@ -49,7 +49,7 @@ struct BudgetDetailView: View {
         let recent = (try? store.recentSpending(for: budget.isOverall ? nil : budget.category, before: month, calendar: calendar)) ?? []
         let recentMonths = [month.previous.previous.previous, month.previous.previous, month.previous]
 
-        return List {
+        return ScreenList {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(verbatim: money(status.level == .over ? status.spent - status.limit : status.remaining))
@@ -91,7 +91,7 @@ struct BudgetDetailView: View {
                 } else {
                     ForEach(monthTransactions.prefix(50)) { transaction in
                         Button { editingTransaction = transaction } label: { TransactionRow(transaction: transaction) }
-                            .tint(.primary)
+                            .rowButtonStyle()
                     }
                 }
             } header: {

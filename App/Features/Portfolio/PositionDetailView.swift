@@ -43,7 +43,7 @@ struct PositionDetailView: View {
         let quote = board.quote(asset)
         let valuation = position.flatMap { position in quote.map { Valuation(position: position, quote: $0, priceKind: priceKind) } }
 
-        List {
+        ScreenList {
             if let position {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
@@ -109,8 +109,8 @@ struct PositionDetailView: View {
                     } label: {
                         TradeRow(record: record)
                     }
-                    .tint(.primary)
-                    .swipeActions {
+                    .rowButtonStyle()
+                    .rowActions {
                         Button("Sil", systemImage: "trash", role: .destructive) { pendingDeletion = record }
                     }
                 }

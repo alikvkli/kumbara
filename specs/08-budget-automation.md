@@ -93,6 +93,8 @@ her şey cihazda, bildirimler yereldir (C1, C2).
   parçası olduğu için ayrıca onay istemez; C5'in "otomatik oluşturulan" kapsamı
   dışında, tek bir kullanıcı eylemidir).
 - Bütçe ve aylık özet yalnız o aya düşen taksiti sayar.
+- Kart ayrıntısında gelecek taksitler **ay ay** toplanır: ay, adet, toplam; ilk ay açık, ötekiler dokununca açılır.
+  Ay, taksidin ekstresinin ödeneceği aydır (§3.3 ile aynı); kesim günü yoksa taksidin kendi ayı.
 - Planı düzenlemek/silmek: kalan taksitler birlikte değişir; geçmiş taksitler
   korunur.
 

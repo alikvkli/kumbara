@@ -40,6 +40,8 @@ struct LedgerView: View {
     private var content: some View {
         #if os(macOS)
         LedgerTable(transactions: filtered)
+            .scrollContentBackground(.hidden)
+            .alternatingRowBackgrounds(.disabled)
             .searchable(text: $filter.query, placement: .toolbar, prompt: Text("Satıcı, not, kategori"))
             .safeAreaInset(edge: .top) {
                 if !pending.isEmpty {
@@ -192,13 +194,13 @@ struct PendingDraftRow: View {
     var body: some View {
         HStack {
             Button(action: edit) { TransactionRow(transaction: draft) }
-                .tint(.primary)
+                .rowButtonStyle()
             Button("Onayla") { try? RecurringStore(context: context).approve(draft) }
-                .buttonStyle(.bordered)
+                .secondaryActionStyle()
                 .controlSize(.small)
                 .accessibilityIdentifier("draft.approve")
         }
-        .swipeActions {
+        .rowActions {
             Button("Atla", systemImage: "forward") { try? RecurringStore(context: context).skip(draft) }
                 .tint(.orange)
         }
@@ -233,8 +235,11 @@ private struct PendingDraftsPanel: View {
                 }
             }
         }
+        .buttonStyle(.glass)
         .padding(12)
-        .background(.bar)
+        .background(.quinary, in: ConcentricRectangle(corners: .concentric(minimum: 12), isUniform: true))
+        .padding(.horizontal, 20)
+        .padding(.bottom, 8)
         .sheet(item: $editing) { transaction in
             TransactionEditor(mode: .edit(transaction))
         }

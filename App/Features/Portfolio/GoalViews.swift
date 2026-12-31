@@ -146,7 +146,7 @@ struct GoalDetailView: View {
     var body: some View {
         let assigned = trades.filter { $0.goalID == goal.id }
         let store = GoalStore(context: context)
-        List {
+        ScreenList {
             if let value = goal.goal, let progress = goalProgress(of: goal, trades: assigned, board: board, priceKind: priceKind) {
                 Section {
                     HStack(spacing: 18) {
@@ -195,7 +195,7 @@ struct GoalDetailView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(trade.side == .sell ? Color.secondary : Color.primary)
                         }
-                        .swipeActions {
+                        .rowActions {
                             Button("Hedeften çıkar") { try? store.assign([record], to: nil) }
                         }
                     }

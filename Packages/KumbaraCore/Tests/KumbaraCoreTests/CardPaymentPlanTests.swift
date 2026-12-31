@@ -37,6 +37,25 @@ struct CardPaymentPlanTests {
         #expect(plan.months[2].bills.map(\.phase) == [.future])
     }
 
+    @Test("Taksidin ödeme ayı planla aynı: ekstresinin son ödeme günü; kesim günü yoksa kendi ayı")
+    func paymentMonth() {
+        func month(_ date: Date, _ statementDay: Int?, _ dueDay: Int?) -> LedgerMonth {
+            CardPaymentPlan.paymentMonth(of: date, statementDay: statementDay, dueDay: dueDay, calendar: calendar)
+        }
+        #expect(month(d(2027, 1, 15), 15, 25) == LedgerMonth(year: 2027, month: 1))
+        #expect(month(d(2027, 1, 16), 15, 25) == LedgerMonth(year: 2027, month: 2))
+        // Kesim 22, son ödeme ayın 1'i: Ocak taksidi Şubat'ta, 23 Aralık'tan sonraki Aralık taksidi de Şubat'ta ödenir.
+        #expect(month(d(2027, 1, 10), 22, 1) == LedgerMonth(year: 2027, month: 2))
+        #expect(month(d(2026, 12, 23), 22, 1) == LedgerMonth(year: 2027, month: 2))
+        #expect(month(d(2027, 1, 16), nil, 25) == LedgerMonth(year: 2027, month: 1))
+
+        let card = UUID()
+        let plan = CardPaymentPlan(cards: [.init(id: card, name: "A", currency: .TRY, statementDay: 22, dueDay: 1, entries: [
+            e(500, d(2027, 1, 10), card: card, status: .planned), e(500, d(2027, 2, 10), card: card, status: .planned),
+        ])], now: d(2026, 12, 31), through: d(2027, 3, 31), calendar: calendar)
+        #expect(plan.months.map(\.month) == [month(d(2027, 1, 10), 22, 1), month(d(2027, 2, 10), 22, 1)])
+    }
+
     @Test("Günü geçmiş borç bu ayda kalır; ekstreden fazla ödenen tutar süren dönemden düşer")
     func overdueAndPrepaid() {
         let a = UUID()

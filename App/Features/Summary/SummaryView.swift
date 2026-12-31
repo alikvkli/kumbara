@@ -95,7 +95,7 @@ struct SummaryView: View {
         let allowance = DailyAllowance(remaining: overall?.remaining ?? summary.net, month: month, today: .now, calendar: calendar)
         let categories = categoriesByID
 
-        return List {
+        return ScreenList {
             if let problem = host.syncProblem, syncProblemSeen != problem.rawValue {
                 Section {
                     SyncProblemRow(problem: problem) { withAnimation { syncProblemSeen = problem.rawValue } }
@@ -334,11 +334,19 @@ struct MonthMenu: View {
         } label: {
             HStack(spacing: 4) {
                 Text(title(month))
+                #if os(iOS)
                 Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
+                #endif
             }
             .font(.headline)
         }
         .tint(.primary)
+        #if os(macOS)
+        .menuStyle(.button)
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .fixedSize()
+        #endif
     }
 
     private func title(_ month: LedgerMonth) -> String {

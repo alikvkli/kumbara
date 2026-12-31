@@ -123,7 +123,7 @@ struct MonthlyReportView: View {
     }
 
     private func content(_ report: MonthlyReport, categories: [UUID: LedgerCategory]) -> some View {
-        List {
+        ScreenList {
             Section {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(ReportText.headline(report, categories: categories, calendar: calendar, locale: locale))

@@ -26,6 +26,27 @@ final class PaymentsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Kredi kartı"].waitForExistence(timeout: 10),
                       "Ödemeler'den kart ayrıntısı açılmadı")
 
+        // Gelecek taksitler ay ay: ilk ay açık, ikinci ay kapalı gelir ve dokununca açılır.
+        let months = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", ".*20[0-9]{2}.*[0-9]+ taksit.*"))
+        for _ in 0..<8 where !(months.firstMatch.exists && months.firstMatch.isHittable) { app.swipeUp(velocity: .slow) }
+        app.swipeUp(velocity: .slow)
+        Thread.sleep(forTimeInterval: 1.5)
+        // Bir satır birden çok öğe olarak görünebilir; ay, etiketiyle ayırt edilir.
+        let first = months.firstMatch.label
+        let second = months.matching(NSPredicate(format: "label != %@ AND NOT label BEGINSWITH %@", first, String(first.prefix(9)))).firstMatch
+        XCTAssertTrue(second.exists, "Taksitler aylara ayrılmadı")
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Ev Elektronik"))
+        let before = rows.count
+        let collapsed = XCTAttachment(screenshot: app.screenshot())
+        collapsed.lifetime = .keepAlways
+        add(collapsed)
+        second.tap()
+        let more = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count > %d", before), object: rows)
+        XCTAssertEqual(XCTWaiter.wait(for: [more], timeout: 5), .completed, "Ay dokununca açılmadı")
+        let expanded = XCTAttachment(screenshot: app.screenshot())
+        expanded.lifetime = .keepAlways
+        add(expanded)
+
         // Geri dönüş de çalışmalı (gezinti döngüsü olmasın).
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Ödemeler"].waitForExistence(timeout: 10))

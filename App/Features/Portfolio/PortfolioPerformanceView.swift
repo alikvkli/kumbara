@@ -14,7 +14,7 @@ struct PortfolioPerformanceView: View {
     @State private var range: ChartRange = .threeMonths
 
     var body: some View {
-        List {
+        ScreenList {
             Section {
                 figures
                     .listRowBackground(Color.clear)

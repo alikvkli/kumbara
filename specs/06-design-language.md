@@ -175,20 +175,28 @@ TabView {
   (macOS 27 varsayılanı); içerik sütunu `Table`; sağda `.inspector` ile seçili
   kaydın detayı. Kenar çubuğu ikonları sistem rengiyle (macOS 27'de renkli kenar
   çubuğu ikonları geri geldi) — kategori rengi değil, sistem.
+- **Cam pencere:** pencere sistem malzemesiyle yarı saydamdır (`glassWindow()`); sayfalar (sheet) sistemin
+  zemininde kalır (üst ve alt şeritleri camı kabul etmiyor, iki tonlu görünüyordu). Masaüstünün rengi süzülür, üstüne binen sistem zemini rakamların karşıtlığını korur (§1'deki "elle
+  opaklık yok" kuralının tek istisnası). İçerik ekranları `ScreenList`tir: yuvarlak gruplar; satırlar cam değildir.
+  Satır eylemleri sağ tık menüsündedir (`rowActions`), satır içi ikincil düğmeler `.glass`tır.
+- **Pencerenin tamamına `.blur` gibi efekt uygulanmaz:** yarıçap 0 iken bile kenar çubuğu ve araç çubuğu tıklanamaz oluyordu.
 - **Kenar çubuğu:** Özet · İşlemler · Ödemeler · Birikim · Gelen fişler (rozet
-  sayısıyla) — ayrıca "Hesaplar" bölümü.
+  sayısıyla) · Ayarlar.
 - **Araç çubuğu:** macOS 27'nin birleşik araç çubuğu; gruplar `ToolbarSpacer`
-  ile ayrılır: [Yeni işlem | Fiş içe aktar] — boşluk — [Dönem seçici] —
-  `.searchable` araç çubuğunda. Özel araç çubuğu arka planı yok.
+  ile ayrılır: [Fiş içe aktar | Piyasa] — [Ayrıntılar] — [+] (tek vurgulu cam) —
+  `.searchable` araç çubuğunda. Alt sayfalarda yalnız sayfanın kendi eylemleri görünür (iki "+" olmasın). Özel araç çubuğu arka planı yok.
 - **İçerik genişlemesi:** Birikim grafiği ve fiş görüntüsü kenar çubuğunun
   altına `.backgroundExtensionEffect()` ile uzar.
-- **Menüler ve klavye:** tüm eylemler `Commands` ile menü çubuğunda; macOS 27'nin
-  menü öğesi ikon API'si ile ana eylemlere ikon (API adı Xcode 27 SDK'sından
-  doğrulanacak). Kısayollar: ⌘N yeni işlem, ⌘⇧N yeni alım/satım, ⌘O fiş aç,
-  ⌘F ara, ⌘1–4 bölümler, ⌫ sil (onaylı), Space Quick Look ile fiş önizleme.
+- **Menüler ve klavye:** tüm sayfalar ve eylemler `Commands` ile menü çubuğunda, ikonlu
+  (`KumbaraCommands`): **Dosya** kayıt ekleme, fiş, yedek ve eşitleme; **Görüntü** bölümler, ay, paneller;
+  **Git** alt sayfalar. Sayfa ait olduğu bölümün üstünde açılır (`MenuPage`). Pencere kapalıysa açılır; form
+  açıkken ya da uygulama kilitliyken komut çalışmaz. Kısayollar: ⌘N yeni işlem, ⇧⌘N yeni alım/satım, ⌘O fiş aç,
+  ⌘F ara, ⌘1–5 bölümler ve gelen fişler, ⌥⌘←/→ ay, ⌘T bu ay, ⌥⌘I ayrıntılar, ⌘B bütçe, ⇧⌘R raporlar,
+  ⇧⌘K kart ödemeleri, ⇧⌘M piyasa, ⌘R fiyatları yenile, ⌫ sil (onaylı), Space Quick Look ile fiş önizleme.
 - **Menü çubuğu öğesi:** `MenuBarExtra` (opsiyonel): gram altın / USD ve portföy
   toplamı; içinden "Harcama ekle". `[Ö]`
-- **Ayarlar:** `Settings` sahnesi, sekmeli sistem ayar penceresi.
+- **Ayarlar:** ayrı pencere değil; kenar çubuğunda diğer bölümler gibi bir ekran (⌘,). Hesaplar, kategoriler, yedek
+  gibi alt sayfaları menüden de onun üstünde açılır.
 - **Sürükle-bırak:** pencereye görüntü/PDF bırakınca "Gelen fişler"e düşer;
   `Table` satırları CSV olarak dışarı sürüklenebilir.
 

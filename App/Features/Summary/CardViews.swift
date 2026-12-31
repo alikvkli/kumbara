@@ -147,6 +147,21 @@ struct CardDetailView: View {
     // Gözlem: kayıt değişince yeniden hesapla.
     @Query private var transactions: [LedgerTransaction]
     @State private var editing: LedgerTransaction?
+    /// Kullanıcının açıp kapattığı aylar; dokunulmamışsa yalnız ilk ay açıktır.
+    @State private var expandedMonths: [LedgerMonth: Bool] = [:]
+
+    /// Taksitler ödenecekleri aya göre (Kart ödemeleri ekranıyla aynı kural).
+    private func installmentMonths(_ upcoming: [LedgerTransaction]) -> [InstallmentMonth] {
+        Dictionary(grouping: upcoming) {
+            CardPaymentPlan.paymentMonth(of: $0.date, statementDay: account.statementDay, dueDay: account.paymentDueDay, calendar: calendar)
+        }
+        .map { InstallmentMonth(month: $0.key, transactions: $0.value.sorted { $0.date < $1.date }) }
+        .sorted { $0.month < $1.month }
+    }
+
+    private func expansion(of month: LedgerMonth, first: LedgerMonth?) -> Binding<Bool> {
+        Binding(get: { expandedMonths[month] ?? (month == first) }, set: { expandedMonths[month] = $0 })
+    }
 
     var body: some View {
         let store = InstallmentStore(context: context)
@@ -156,7 +171,7 @@ struct CardDetailView: View {
             .filter { $0.status == .posted && statement?.current.contains($0.date, calendar: calendar) == true }
             .sorted { $0.date > $1.date }
 
-        List {
+        ScreenList {
             if let statement {
                 let hasDue = !statement.remainingDue.isZero
                 Section {
@@ -198,7 +213,7 @@ struct CardDetailView: View {
                     Section("Bu dönemin işlemleri") {
                         ForEach(period) { transaction in
                             Button { editing = transaction } label: { TransactionRow(transaction: transaction) }
-                                .tint(.primary)
+                                .rowButtonStyle()
                         }
                     }
                 }
@@ -206,14 +221,15 @@ struct CardDetailView: View {
 
             if !upcoming.isEmpty {
                 Section {
-                    ForEach(upcoming) { transaction in
-                        TransactionRow(transaction: transaction)
+                    ForEach(installmentMonths(upcoming)) { group in
+                        InstallmentMonthRow(group: group, currency: account.currency,
+                                            isExpanded: expansion(of: group.month, first: installmentMonths(upcoming).first?.month))
                     }
                 } header: {
                     Text("Gelecek taksitler")
                 } footer: {
                     let total = upcoming.reduce(Decimal(0)) { $0 + $1.amount.amount }
-                    Text("Toplam \(Money(total, account.currency).formatted(locale: locale)); tarihi gelince kendiliğinden kesinleşir.")
+                    Text("Toplam \(Money(total, account.currency).formatted(locale: locale)); tarihi gelince kendiliğinden kesinleşir. Aylar, ödemenin yapılacağı aydır.")
                 }
             }
 
@@ -231,5 +247,62 @@ struct CardDetailView: View {
         .sheet(item: $editing) { transaction in
             TransactionEditor(mode: .edit(transaction))
         }
+    }
+}
+
+private struct InstallmentMonth: Identifiable {
+    let month: LedgerMonth
+    let transactions: [LedgerTransaction]
+    var id: LedgerMonth { month }
+    var total: Decimal { transactions.reduce(0) { $0 + $1.amount.amount } }
+}
+
+/// Bir ayın taksitleri: ay, adet ve toplam tek satırda; açınca taksitler.
+private struct InstallmentMonthRow: View {
+    let group: InstallmentMonth
+    let currency: CurrencyCode
+    @Binding var isExpanded: Bool
+    @Environment(\.calendar) private var calendar
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        #if os(macOS)
+        // Gruplu Form'da DisclosureGroup satırına tıklamak ayı açmıyor; satırın tamamı düğme.
+        Button {
+            withAnimation { isExpanded.toggle() }
+        } label: {
+            HStack(spacing: 8) {
+                label
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(isExpanded ? Text("açık") : Text("kapalı"))
+        if isExpanded {
+            ForEach(group.transactions) { TransactionRow(transaction: $0).padding(.leading, 16) }
+        }
+        #else
+        DisclosureGroup(isExpanded: $isExpanded) {
+            ForEach(group.transactions) { TransactionRow(transaction: $0) }
+        } label: {
+            label
+        }
+        #endif
+    }
+
+    private var label: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: group.month.title(calendar: calendar)).font(.headline)
+                Text("\(group.transactions.count) taksit").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(verbatim: Money(group.total, currency).formatted(locale: locale)).monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
     }
 }

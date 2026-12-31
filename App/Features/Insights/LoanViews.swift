@@ -25,7 +25,7 @@ struct LoansView: View {
                     Button("Kredi ekle") { isAdding = true }.primaryActionStyle()
                 }
             } else {
-                List {
+                ScreenList {
                     if !open.isEmpty {
                         Section {
                             VStack(alignment: .leading, spacing: 4) {
@@ -146,7 +146,7 @@ struct LoanDetailView: View {
         let next = store.nextInstallment(of: loan, calendar: calendar)
         let payoff = store.payoff(of: loan, calendar: calendar)
         let totals = LoanMath.totals(schedule)
-        List {
+        ScreenList {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(loan.isClosed ? "Kredi kapandı" : "Kalan anapara").font(.subheadline).foregroundStyle(.secondary)

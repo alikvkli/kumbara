@@ -112,7 +112,7 @@ struct PlanDetailView: View {
         let store = PlanStore(context: context)
         let rule = plan.rule
         let progress = try? store.progress(of: plan)
-        List {
+        ScreenList {
             if let rule {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {

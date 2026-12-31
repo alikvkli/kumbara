@@ -85,6 +85,13 @@ public struct CardPaymentPlan: Hashable, Sendable {
             .sorted { $0.month < $1.month }
     }
 
+    /// Bu tarihli harcamanın ödeneceği ay: ekstresinin son ödeme günü. Kesim günü bilinmiyorsa kendi ayı.
+    public static func paymentMonth(of date: Date, statementDay: Int?, dueDay: Int?, calendar: Calendar) -> LedgerMonth {
+        guard let statementDay else { return LedgerMonth(containing: date, calendar: calendar) }
+        let period = StatementPeriod.containing(date, statementDay: statementDay, dueDay: dueDay, calendar: calendar)
+        return LedgerMonth(containing: period.due, calendar: calendar)
+    }
+
     /// Kesilmiş ekstre, süren dönem ve `through`a kadar kapanacak dönemler; tutarı sıfır olanlar yok.
     static func bills(for card: Card, now: Date, through: Date, calendar: Calendar) -> [CardBill] {
         let statement = CardStatement(entries: card.entries, cardID: card.id, currency: card.currency,

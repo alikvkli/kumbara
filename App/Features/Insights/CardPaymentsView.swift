@@ -32,7 +32,7 @@ struct CardPaymentsView: View {
         let months = result.plan.months
         let accounts = Dictionary(uniqueKeysWithValues:
             ((try? context.fetch(FetchDescriptor<LedgerAccount>())) ?? []).map { ($0.id, $0) })
-        return List {
+        return ScreenList {
             if let first = months.first {
                 Section {
                     VStack(alignment: .leading, spacing: 16) {

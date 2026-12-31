@@ -20,10 +20,10 @@ struct RecurringRulesView: View {
                     Text("Kira, maaş, abonelik gibi düzenli kayıtlar için yeni işlem eklerken \"Tekrarla\"yı seç. Vadesi gelince onayına bir taslak gelir.")
                 }
             } else {
-                List {
+                ScreenList {
                     ForEach(rules) { rule in
                         RuleRow(rule: rule)
-                            .swipeActions {
+                            .rowActions {
                                 Button("Sil", systemImage: "trash", role: .destructive) {
                                     Reminders.cancel(rule)
                                     try? RecurringStore(context: context).delete(rule)

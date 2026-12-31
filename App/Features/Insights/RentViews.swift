@@ -22,7 +22,7 @@ struct RentContractsView: View {
                     Button("Sözleşme ekle") { isAdding = true }.primaryActionStyle()
                 }
             } else {
-                List {
+                ScreenList {
                     Section {
                         ForEach(contracts) { contract in
                             NavigationLink { RentDetailView(contract: contract) } label: {

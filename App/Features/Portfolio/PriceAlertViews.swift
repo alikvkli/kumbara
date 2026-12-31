@@ -115,12 +115,17 @@ struct PriceAlertsView: View {
                     Text("Bir varlığın ayrıntısından ya da Piyasa sayfasında satırı basılı tutarak alarm kur.")
                 }
             } else {
-                List {
+                ScreenList {
                     let active = alerts.filter(\.isActive)
                     let fired = alerts.filter { !$0.isActive }
                     if !active.isEmpty {
                         Section("Bekleyen") {
-                            ForEach(active) { alert in AlertRow(alert: alert) }
+                            ForEach(active) { alert in
+                                AlertRow(alert: alert)
+                                    #if os(macOS)
+                                    .rowActions { Button("Sil", role: .destructive) { try? PriceAlertStore(context: context).delete(alert) } }
+                                    #endif
+                            }
                                 .onDelete { offsets in offsets.forEach { try? PriceAlertStore(context: context).delete(active[$0]) } }
                         }
                     }
@@ -128,7 +133,7 @@ struct PriceAlertsView: View {
                         Section("Çalan") {
                             ForEach(fired) { alert in
                                 AlertRow(alert: alert)
-                                    .swipeActions {
+                                    .rowActions {
                                         Button("Sil", role: .destructive) { try? PriceAlertStore(context: context).delete(alert) }
                                         Button("Yeniden kur") {
                                             try? PriceAlertStore(context: context).rearm(alert, current: alert.rule.flatMap { board.quote($0.asset) })

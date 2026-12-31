@@ -41,7 +41,7 @@ struct BudgetView: View {
                         .primaryActionStyle()
                 }
             } else {
-                List {
+                ScreenList {
                     Section {
                         VStack(alignment: .leading, spacing: 12) {
                             MonthMenu(month: month, selection: router.binding(\.selectedMonth))
@@ -69,7 +69,7 @@ struct BudgetView: View {
                                     CategoryBudgetRow(status: status, category: model?.category)
                                 }
                                 .buttonStyle(.plain)
-                                .swipeActions {
+                                .rowActions {
                                     Button("Sil", role: .destructive) { if let model { try? store.delete(model) } }
                                     if let category = model?.category {
                                         // Vurgu rengi yalnız birincil eylemde (specs/06 §3); kaydırma eylemi sistem renginde.
@@ -263,7 +263,7 @@ private struct OverallPrompt: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Button("Genel bütçe belirle", action: action)
-                .buttonStyle(.bordered)
+                .secondaryActionStyle()
         }
     }
 }
@@ -331,7 +331,7 @@ private struct SuggestionRow: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
             Button("Ekle", action: add)
-                .buttonStyle(.bordered)
+                .secondaryActionStyle()
                 .controlSize(.small)
         }
     }

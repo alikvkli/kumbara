@@ -14,7 +14,7 @@ struct MarketView: View {
 
     var body: some View {
         SoftEdgeStack {
-            List {
+            ScreenList {
                 Section {
                     ForEach(shownAssets, id: \.self) { asset in
                         row(asset)

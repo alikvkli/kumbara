@@ -28,7 +28,7 @@ struct PeopleView: View {
                     Button("Kişi ekle") { isAdding = true }.primaryActionStyle()
                 }
             } else {
-                List {
+                ScreenList {
                     Section {
                         HStack(alignment: .top) {
                             figure("Alacağın", totals.receivable, tint: .green)
@@ -123,7 +123,7 @@ struct PersonDetailView: View {
         let store = DebtStore(context: context)
         let history = (try? store.records(for: person.id)) ?? []
         let balance = history.reduce(Decimal(0)) { $0 + $1.amount }
-        List {
+        ScreenList {
             Section {
                 // Ad zaten başlıkta; burada yalnız bakiye.
                 BalanceText(balance: balance)
@@ -169,7 +169,7 @@ struct PersonDetailView: View {
                 Section("Geçmiş") {
                     ForEach(history) { record in
                         DebtRecordRow(record: record)
-                            .swipeActions {
+                            .rowActions {
                                 Button("Sil", role: .destructive) { try? store.delete(record) }
                             }
                     }

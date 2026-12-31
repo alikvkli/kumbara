@@ -1,5 +1,4 @@
 #if os(macOS)
-import AppKit
 import KumbaraCore
 import SwiftUI
 
@@ -44,13 +43,8 @@ struct MenuBarContent: View {
         Button("Fiyatları yenile") { Task { await board.refresh() } }
     }
 
-    /// Ana pencere kapalıysa açılır, öne getirilir; sonra eylem.
     private func bringToFront(_ action: @escaping () -> Void) {
-        NSApp.activate()
-        if !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
-            openWindow(id: "main")
-        }
-        action()
+        MainWindow.perform(openWindow: openWindow, action)
     }
 }
 #endif

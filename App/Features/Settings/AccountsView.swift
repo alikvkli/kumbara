@@ -10,7 +10,7 @@ struct AccountsView: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        List {
+        ScreenList {
             Section {
                 ForEach(accounts.filter { !$0.isArchived }) { account in
                     row(account)
@@ -50,7 +50,7 @@ struct AccountsView: View {
                     .foregroundStyle(account.balance.isNegative ? .red : .secondary)
             }
         }
-        .tint(.primary)
+        .rowButtonStyle()
     }
 }
 

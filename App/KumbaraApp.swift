@@ -87,11 +87,17 @@ struct KumbaraApp: App {
                 .environment(host)
                 .environment(host.board)
                 .environment(capture)
+                #if os(macOS)
+                // Widget ve bildirim bağlantısı açık pencerede açılsın; yoksa her biri yeni pencere açıyordu.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+                #endif
             }
         }
         .modelContainer(host.container)
         #if os(macOS)
-        .commands { KumbaraCommands(router: router, capture: capture) }
+        .commands { KumbaraCommands(router: router, capture: capture, board: host.board, lock: lock,
+                                    isAvailable: storeFailure == nil) }
+        .defaultSize(width: 1_060, height: 720)
         #endif
         #if os(iOS)
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) { [host] in
@@ -108,17 +114,6 @@ struct KumbaraApp: App {
                 .environment(host.board)
         } label: {
             MenuBarLabel().environment(host.board)
-        }
-
-        Settings {
-            NavigationStack {
-                SettingsView()
-            }
-            .frame(minWidth: 480, minHeight: 420)
-            .modelContainer(host.container)
-            .environment(host)
-            .environment(host.board)
-            .environment(lock)
         }
         #endif
     }
@@ -228,14 +223,10 @@ enum DeepLink: String {
             #else
             capture.requestedSource = .files
             #endif
-        case .budget:
-            router.show(.summary)
-            router.isPresentingBudget = true
+        case .budget: router.openBudget()
         case .portfolio: router.show(.portfolio)
         case .market: router.isPresentingMarket = true
-        case .report:
-            router.show(.summary)
-            router.reportMonth = LedgerMonth(containing: .now, calendar: .current).previous
+        case .report: router.openReport(LedgerMonth(containing: .now, calendar: .current).previous)
         case .calendar: router.show(.payments)
         case .plan:
             router.show(.portfolio)

@@ -76,7 +76,7 @@ struct PaymentsView: View {
         let collapsedCount = 5
         let visible = showsAll || selectedDay != nil || listed.count <= collapsedCount + 1 ? listed : Array(listed.prefix(collapsedCount))
 
-        return List {
+        return ScreenList {
             Section {
                 CalendarHeader(week: week, income: income)
                     .listRowBackground(Color.clear)

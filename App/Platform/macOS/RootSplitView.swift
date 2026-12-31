@@ -5,33 +5,42 @@ import SwiftUI
 struct RootSplitView: View {
     @Environment(AppRouter.self) private var router
     @Environment(CaptureSession.self) private var capture
-    @State private var showsInspector = false
+    @State private var columns = NavigationSplitViewVisibility.automatic
 
     var body: some View {
         @Bindable var router = router
 
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: Binding<AppRouter.Destination?>(
                 get: { router.destination },
-                set: { if let value = $0 { router.destination = value } }
+                set: { if let value = $0 { router.go(to: value) } }
             )) {
                 Section {
                     ForEach(AppSection.allCases) { section in
                         Label(section.title, systemImage: section.systemImage)
-                            .tag(AppRouter.Destination.section(section) as AppRouter.Destination?)
+                            .tag(AppRouter.Destination.section(section))
                     }
                 }
                 Section("Yakalama") {
                     Label("Gelen fişler", systemImage: "tray")
-                        .tag(AppRouter.Destination.inbox as AppRouter.Destination?)
+                        .tag(AppRouter.Destination.inbox)
+                }
+                Section("Uygulama") {
+                    Label("Ayarlar", systemImage: "gearshape")
+                        .tag(AppRouter.Destination.settings)
                 }
             }
-            .navigationSplitViewColumnWidth(min: 180, ideal: 210)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 220)
         } detail: {
             NavigationStack {
                 detail
+                    .navigationDestination(item: router.binding(\.page)) { $0.view.id($0) }
             }
-            .inspector(isPresented: $showsInspector) {
+            // Bölüm ya da menüden sayfa seçilince önceki açık alt sayfalar kapanır.
+            .id(router.navigationID)
+            // Yalnız bölümün kök ekranında: alt sayfaların kendi "+" düğmesi var, iki "+" yan yana gelmesin.
+            .toolbar { actions }
+            .inspector(isPresented: $router.showsInspector) {
                 Group {
                     if let id = router.selectedTransactionID {
                         TransactionInspector(id: id)
@@ -43,24 +52,7 @@ struct RootSplitView: View {
                 .inspectorColumnWidth(min: 260, ideal: 300)
             }
         }
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                if router.destination == .section(.portfolio) {
-                    Button("Alım/satım ekle", systemImage: "plus") { router.isPresentingTradeEditor = true }
-                } else {
-                    Button("Yeni işlem", systemImage: "plus") { router.isPresentingQuickAdd = true }
-                }
-                Button("Fiş içe aktar", systemImage: "doc.viewfinder") { capture.requestedSource = .files }
-            }
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-            ToolbarItem(placement: .primaryAction) {
-                Button("Piyasa", systemImage: "chart.bar.xaxis") { router.isPresentingMarket = true }
-            }
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-            ToolbarItem(placement: .primaryAction) {
-                Button("Ayrıntılar", systemImage: "sidebar.right") { showsInspector.toggle() }
-            }
-        }
+        .id(router.splitID)
         .sheet(isPresented: $router.isPresentingQuickAdd, onDismiss: { router.presentPendingSavingsSplit() }) {
             TransactionEditor(mode: .create(.expense))
                 .frame(minWidth: 460, minHeight: 480)
@@ -77,6 +69,36 @@ struct RootSplitView: View {
                 .frame(minWidth: 520, minHeight: 560)
         }
         .frame(minWidth: 820, minHeight: 520)
+        .glassWindow()
+    }
+
+    /// Her iş kendi cam kapsülünde; vurgulu cam yalnız ana eylemde (specs/06 §3).
+    @ToolbarContentBuilder
+    private var actions: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button("Fiş içe aktar", systemImage: "doc.viewfinder") { capture.requestedSource = .files }
+                .help("Fiş içe aktar")
+            Button("Piyasa", systemImage: "chart.bar.xaxis") { router.isPresentingMarket = true }
+                .help("Piyasa fiyatları")
+        }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) {
+            Button("Ayrıntılar", systemImage: "sidebar.right") { router.showsInspector.toggle() }
+                .help("Ayrıntılar")
+        }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) {
+            Group {
+                if router.destination == .section(.portfolio) {
+                    Button("Alım/satım ekle", systemImage: "plus") { router.isPresentingTradeEditor = true }
+                        .help("Alım/satım ekle")
+                } else {
+                    Button("Yeni işlem", systemImage: "plus") { router.isPresentingQuickAdd = true }
+                        .help("Yeni işlem")
+                }
+            }
+            .primaryActionStyle()
+        }
     }
 
     @ViewBuilder
@@ -93,35 +115,11 @@ struct RootSplitView: View {
                 Button("Dosya seç…") { capture.requestedSource = .files }
             }
             .navigationTitle("Gelen fişler")
+        case .settings:
+            SettingsView()
+                .scrollContentBackground(.hidden)
         case .search:
             SearchView()
-        }
-    }
-}
-
-/// Menü çubuğu komutları ve klavye kısayolları (specs/06 §7).
-struct KumbaraCommands: Commands {
-    let router: AppRouter
-    let capture: CaptureSession
-
-    var body: some Commands {
-        CommandGroup(replacing: .newItem) {
-            Button("Yeni işlem") { router.isPresentingQuickAdd = true }
-                .keyboardShortcut("n")
-            Button("Yeni alım/satım") { router.isPresentingTradeEditor = true }
-                .keyboardShortcut("n", modifiers: [.command, .shift])
-            Button("Fiş aç…") { capture.requestedSource = .files }
-                .keyboardShortcut("o")
-            Divider()
-            Button("Piyasa fiyatları") { router.isPresentingMarket = true }
-                .keyboardShortcut("m", modifiers: [.command, .shift])
-        }
-        CommandGroup(before: .sidebar) {
-            ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
-                Button(section.title) { router.show(section) }
-                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
-            }
-            Divider()
         }
     }
 }

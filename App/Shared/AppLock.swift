@@ -119,7 +119,9 @@ struct AppLockGate: ViewModifier {
         let covered = lock.isLocked
         #endif
         content
+            #if os(iOS)
             .blur(radius: covered ? 24 : 0)
+            #endif
             .allowsHitTesting(!lock.isLocked)
             .accessibilityHidden(lock.isLocked)
             .overlay {

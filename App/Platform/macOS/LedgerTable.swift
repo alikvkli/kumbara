@@ -22,7 +22,7 @@ struct LedgerTable: View {
                 Text(transaction.date, format: .dateTime.day().month(.abbreviated).year())
                     .monospacedDigit()
             }
-            .width(min: 90, ideal: 110)
+            .width(min: 84, ideal: 100)
 
             TableColumn("Açıklama", value: \.sortTitle) { transaction in
                 Label {
@@ -31,25 +31,25 @@ struct LedgerTable: View {
                     CategoryBadge(systemImage: transaction.badgeSymbol, color: transaction.badgeColor)
                 }
             }
-            .width(min: 160, ideal: 240)
+            .width(min: 130, ideal: 240)
 
             TableColumn("Kategori", value: \.sortCategory) { transaction in
                 Text(verbatim: transaction.kind == .transfer ? transaction.subtitle : (transaction.category?.path ?? "—"))
                     .foregroundStyle(.secondary)
             }
-            .width(min: 120, ideal: 180)
+            .width(min: 80, ideal: 180)
 
             TableColumn("Hesap", value: \.sortAccount) { transaction in
                 Text(verbatim: transaction.account?.name ?? "—")
                     .foregroundStyle(.secondary)
             }
-            .width(min: 80, ideal: 120)
+            .width(min: 70, ideal: 110)
 
             TableColumn("Tutar", value: \.sortAmount) { transaction in
                 AmountText(transaction.amount, kind: transaction.kind)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .width(min: 100, ideal: 130)
+            .width(min: 96, ideal: 120)
         }
         .contextMenu(forSelectionType: LedgerTransaction.ID.self) { ids in
             if ids.count == 1, let id = ids.first {

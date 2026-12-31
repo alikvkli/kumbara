@@ -15,7 +15,7 @@ struct CategoriesView: View {
     }
 
     var body: some View {
-        List {
+        ScreenList {
             Section {
                 Picker("Tür", selection: $kind) {
                     ForEach(CategoryKind.allCases, id: \.self) { Text($0.label).tag($0) }
@@ -60,7 +60,7 @@ struct CategoriesView: View {
                 }
             }
         }
-        .tint(.primary)
+        .rowButtonStyle()
     }
 }
 

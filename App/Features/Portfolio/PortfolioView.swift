@@ -81,7 +81,7 @@ struct PortfolioView: View {
             }
         let newest = open.compactMap { board.quote($0.asset) }.filter { $0.source != .manual }.max { $0.asOf < $1.asOf }
 
-        return List {
+        return ScreenList {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     HeroAmount(money: Money(total, .TRY))

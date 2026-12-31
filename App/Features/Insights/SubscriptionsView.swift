@@ -30,7 +30,7 @@ struct SubscriptionsView: View {
                     Text("Aynı yere her ay ya da her yıl benzer tutarda yapılan en az üç ödeme burada kendiliğinden listelenir.")
                 }
             } else {
-                List {
+                ScreenList {
                     Section {
                         SubscriptionTotal(subscriptions: active)
                             .listRowBackground(Color.clear)
