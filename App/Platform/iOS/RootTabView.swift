@@ -13,7 +13,7 @@ struct RootTabView: View {
         TabView(selection: $router.destination) {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: AppRouter.Destination.section(section)) {
-                    NavigationStack {
+                    SoftEdgeStack {
                         section.rootView
                             .modifier(QuickActionsToolbar(section: section))
                     }
@@ -22,7 +22,7 @@ struct RootTabView: View {
 
             // Başlık açıkça verilir: VoiceOver ve UI testleri sekmeyi "Ara" adıyla bulur.
             Tab("Ara", systemImage: "magnifyingglass", value: AppRouter.Destination.search, role: .search) {
-                NavigationStack { SearchView() }
+                SoftEdgeStack { SearchView() }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
@@ -95,7 +95,7 @@ struct QuickActionsToolbar: ViewModifier {
                     .presentationDetents([.medium, .large])
             }
             .sheet(isPresented: $showsSettings) {
-                NavigationStack { SettingsView() }
+                SoftEdgeStack { SettingsView() }
             }
     }
 }

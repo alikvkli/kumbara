@@ -226,7 +226,7 @@ struct PlanEditor: View {
     private var value: Decimal? { AmountParser(locale: locale).parse(valueText).flatMap { $0 > 0 ? $0 : nil } }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     AssetField(asset: $asset)

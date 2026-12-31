@@ -69,7 +69,7 @@ struct TradeEditor: View {
     }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     #if os(macOS)
@@ -385,7 +385,7 @@ struct CustomAssetEditor: View {
     private var price: Decimal? { AmountParser(locale: locale).parse(priceText).flatMap { $0 > 0 ? $0 : nil } }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 TextField("Ad", text: $name, prompt: Text("Örn. AFT fonu"))
                 HStack {

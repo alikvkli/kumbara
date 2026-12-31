@@ -67,6 +67,46 @@ struct ExchangeStoreTests {
         #expect(try context.fetchCount(FetchDescriptor<LedgerCategory>()) == categories)
     }
 
+    @Test("Kurulumda yedek: boş depoda kullanıcının değiştirdiği kategori korunur, tek Nakit hesabı kalır",
+          arguments: [false, true])
+    func restoreAtSetup(isSyncing: Bool) throws {
+        let locale = Locale(identifier: "tr_TR")
+        let source = try demoContext()
+        let market = try #require(try source.fetch(FetchDescriptor<LedgerCategory>()).first { $0.seedKey == "market" })
+        market.name = "Mutfak"
+        try source.save()
+        let data = try ExchangeStore(context: source).backupJSON(now: now)
+
+        let target = try containers.make()
+        try LedgerSeeder.seedIfNeeded(target, locale: locale)
+        try ExchangeStore(context: target).restoreAtSetup(data, isSyncing: isSyncing, locale: locale)
+
+        #expect(try target.fetchCount(FetchDescriptor<LedgerTransaction>()) == source.fetchCount(FetchDescriptor<LedgerTransaction>()))
+        let visible = { (context: ModelContext) in
+            try context.fetch(FetchDescriptor<LedgerAccount>()).filter { !$0.isArchived }.map(\.name).sorted()
+        }
+        #expect(try visible(target) == visible(source))
+        let seeds = try target.fetch(FetchDescriptor<LedgerCategory>()).filter { $0.mergedIntoID == nil }.compactMap(\.seedKey)
+        #expect(seeds.count == Set(seeds).count)
+        if !isSyncing {
+            #expect(try target.fetch(FetchDescriptor<LedgerCategory>()).first { $0.seedKey == "market" }?.name == "Mutfak")
+        }
+    }
+
+    @Test("Kurulumda yedek: depoda kayıt varsa silinmez")
+    func restoreAtSetupKeepsExistingRecords() throws {
+        let locale = Locale(identifier: "tr_TR")
+        let data = try ExchangeStore(context: demoContext()).backupJSON(now: now)
+        let target = try containers.make()
+        try LedgerSeeder.seedIfNeeded(target, locale: locale)
+        let own = LedgerTransaction(date: now, amount: Money(59, .TRY), kind: .expense)
+        target.insert(own)
+        try target.save()
+        let id = own.id
+        try ExchangeStore(context: target).restoreAtSetup(data, isSyncing: false, locale: locale)
+        #expect(try target.fetch(FetchDescriptor<LedgerTransaction>()).contains { $0.id == id })
+    }
+
     @Test("Okunamayan ya da daha yeni sürümlü yedek reddedilir, depo değişmez")
     func rejectsBadBackup() throws {
         let context = try demoContext()

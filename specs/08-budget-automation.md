@@ -80,7 +80,8 @@ her şey cihazda, bildirimler yereldir (C1, C2).
 - Karta yapılan transfer "ödeme" sayılır ve ekstre borcundan düşer.
 
 ### 3.2 Taksit
-- Gider girerken (kart hesabında) "Taksit: 2–36" seçilir.
+- Gider girerken (kart hesabında) "Taksit: 2–36" seçilir. Girilen tutar alımın **toplamıdır**: taksit seçilince
+  tutarın başlığı "Toplam tutar" olur ve hesaplanan "Aylık taksit" ayrı satırda görünür; kullanıcı bölme yapmaz.
 - Bir **taksit planı** oluşur: toplam, sayı, ilk taksit tarihi. Her taksit
   ayrı bir işlemdir (`toplam / n`, kuruş farkı **ilk** taksite eklenir:
   ₺1.000 / 3 = 333,34 + 333,33 + 333,33).

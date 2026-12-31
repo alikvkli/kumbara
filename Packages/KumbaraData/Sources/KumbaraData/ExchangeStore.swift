@@ -88,6 +88,17 @@ public struct ExchangeStore {
         case newerVersion(Int)
     }
 
+    /// Başlarken › "Yedekten devam et" (specs/09 §3.2). Boş depoya yedek birebir yüklenir; birleştirme, kullanıcının
+    /// değiştirdiği kategori adı ve simgelerini bu cihazın varsayılanlarına düşürürdü. Kayıt varsa ya da eşitleme
+    /// açıksa (kayıtlar henüz inmemiş olabilir) hiçbir şey silinmez, birleştirilir.
+    public func restoreAtSetup(_ data: Data, isSyncing: Bool, locale: Locale = .current) throws {
+        let mustKeep = try isSyncing || LedgerSeeder.hasUserRecords(context)
+        try restore(data, mode: mustKeep ? .merge : .replace)
+        // Yedekten sonra eklenen varsayılan kategoriler tamamlanır; iki "Nakit" hesabı kaldıysa birleşir.
+        try LedgerSeeder.seedIfNeeded(context, locale: locale)
+        try SeedMerger.merge(context)
+    }
+
     /// Yedeği yükler. `.replace`: önce her şey silinir. `.merge`: aynı kimlikli kayıt atlanır; varsayılan
     /// kategoriler (`seedKey`) mevcut olanla eşleşir, çift kategori oluşmaz.
     public func restore(_ data: Data, mode: RestoreMode) throws {

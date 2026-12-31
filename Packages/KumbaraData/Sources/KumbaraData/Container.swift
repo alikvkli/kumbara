@@ -92,6 +92,17 @@ public enum KumbaraContainer {
 public enum LedgerSeeder {
     static let cashAccountKey = "cash"
 
+    /// Depoda kullanıcının girdiği bir kayıt var mı; yalnız tohum verisi (kategoriler ve boş "Nakit") varsa yok.
+    /// iCloud'dan ilk indirmenin bir şey getirip getirmediği buna bakılarak anlaşılır (specs/09 §1.3).
+    public static func hasUserRecords(_ context: ModelContext) throws -> Bool {
+        func has<T: PersistentModel>(_: T.Type) throws -> Bool { try context.fetchCount(FetchDescriptor<T>()) > 0 }
+        if try has(LedgerTransaction.self) || has(AssetTrade.self) || has(RecurringRule.self) { return true }
+        if try has(Budget.self) || has(Goal.self) || has(SavingsPlan.self) || has(PriceAlert.self) { return true }
+        if try has(DebtRecord.self) || has(RentContract.self) || has(Loan.self) { return true }
+        return try context.fetch(FetchDescriptor<LedgerAccount>())
+            .contains { $0.seedKey == nil || $0.openingBalance.amount != 0 }
+    }
+
     public static func seedIfNeeded(_ context: ModelContext, locale: Locale = .current, now: Date = .now) throws {
         let existingKeys = Set(try context.fetch(FetchDescriptor<LedgerCategory>()).compactMap(\.seedKey))
 

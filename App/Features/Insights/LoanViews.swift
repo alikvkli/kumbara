@@ -417,7 +417,7 @@ struct LoanEditor: View {
     }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     TextField("Ad (ör. Taşıt kredisi)", text: $name)

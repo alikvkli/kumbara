@@ -113,7 +113,7 @@ struct AccountEditor: View {
     }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     TextField("Ad", text: $name, prompt: Text("Örn. Maaş hesabı"))

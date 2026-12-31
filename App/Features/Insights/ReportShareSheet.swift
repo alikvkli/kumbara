@@ -13,7 +13,7 @@ struct ReportShareSheet: View {
     @State private var showsAmounts = false
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     card

@@ -30,4 +30,27 @@ struct SeederTests {
         #expect(try category("education", in: context).symbol == "graduationcap")
         #expect(try category("subscriptions", in: context).symbol == "star")
     }
+
+    @Test("Yalnız tohum verisi kullanıcı kaydı sayılmaz")
+    func seedsAreNotUserRecords() throws {
+        let context = try containers.make()
+        try LedgerSeeder.seedIfNeeded(context, locale: Locale(identifier: "tr_TR"))
+        #expect(try !LedgerSeeder.hasUserRecords(context))
+    }
+
+    @Test("Eklenen hesap ya da işlem kullanıcı kaydıdır")
+    func additionsAreUserRecords() throws {
+        let locale = Locale(identifier: "tr_TR")
+        let added = try containers.make()
+        try LedgerSeeder.seedIfNeeded(added, locale: locale)
+        added.insert(LedgerAccount(name: "Banka", kind: .bank, currency: .TRY))
+        try added.save()
+        #expect(try LedgerSeeder.hasUserRecords(added))
+
+        let spent = try containers.make()
+        try LedgerSeeder.seedIfNeeded(spent, locale: locale)
+        spent.insert(LedgerTransaction(date: .now, amount: Money(59, .TRY), kind: .expense))
+        try spent.save()
+        #expect(try LedgerSeeder.hasUserRecords(spent))
+    }
 }

@@ -42,7 +42,7 @@ struct BudgetEditor: View {
     private var monthTitle: String { month.interval(in: calendar).start.formatted(.dateTime.month(.wide).year()) }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     if case .new = target {

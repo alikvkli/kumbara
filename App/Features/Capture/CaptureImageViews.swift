@@ -10,7 +10,7 @@ struct CaptureImageViewer: View {
     @State private var pinchStart: CGFloat?
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             GeometryReader { geometry in
                 // Genişliğe sığdırılır: uzun ekran görüntüsü küçücük kalmaz, dikey kaydırılır.
                 let width = geometry.size.width * zoom

@@ -11,7 +11,7 @@ struct CaptureReviewView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Group {
                 if review.result.drafts.count > 1 {
                     MultiDraftReview(review: review)
@@ -503,6 +503,7 @@ fileprivate struct MultiDraftReview: View {
                     TextField("Açıklama", text: $row.merchant)
                     LabeledContent("Tutar (\(currency.rawValue))") {
                         AmountField("Tutar", text: $amountText)
+                            .labelsHidden()
                             .accessibilityIdentifier("row.amount")
                             .multilineTextAlignment(.trailing)
                             .monospacedDigit()

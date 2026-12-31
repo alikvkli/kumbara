@@ -46,7 +46,7 @@ struct SavingsSplitSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 if let planText {
                     Section {

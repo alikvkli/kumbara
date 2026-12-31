@@ -246,7 +246,7 @@ struct GoalEditor: View {
     }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     TextField("Ad (ör. Düğün)", text: $name)

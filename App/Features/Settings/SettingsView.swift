@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Ayarlar. iOS'ta sayfa, macOS'ta `Settings` sahnesi.
 struct SettingsView: View {
+    @Environment(StoreHost.self) private var host
     #if os(macOS)
     @AppStorage("menubar.enabled") private var showsMenuBar = true
     #endif
@@ -75,7 +76,15 @@ struct SettingsView: View {
                     NavigationLink {
                         ICloudSettingsView()
                     } label: {
-                        Label("iCloud", systemImage: "icloud")
+                        LabeledContent {
+                            if let problem = host.syncProblem {
+                                Image(systemName: "exclamationmark.circle.fill")
+                                    .foregroundStyle(.orange)
+                                    .accessibilityLabel(Text(problem.title))
+                            }
+                        } label: {
+                            Label("iCloud", systemImage: "icloud")
+                        }
                     }
                 }
                 NavigationLink {

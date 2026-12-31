@@ -142,7 +142,7 @@ struct DataExchangeView: View {
         try data.write(to: folder.appending(path: name), options: .atomic)
     }
 
-    private static func read(_ url: URL) -> Data? {
+    static func read(_ url: URL) -> Data? {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         return try? Data(contentsOf: url)
@@ -211,7 +211,7 @@ struct StatementImportView: View {
     private var result: CSVImportResult? { mapping.map { CSVImporter.apply($0, to: file.table) } }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 if let mapping = Binding($mapping) {
                     previewSection

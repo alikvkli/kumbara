@@ -47,6 +47,21 @@ Eşitlenmeden açılan iki cihaz aynı vade için birer taslak üretir. Aynı ku
 - **AC-X2-2** İki cihaz aynı kirayı üretip biri onaylarsa tek onaylı kayıt kalır, gider bir kez sayılır; birleştirme hangi
   sırayla çalışırsa çalışsın iki cihaz aynı kaydı tutar.
 
+### 1.3 Yeni cihazda devam etme
+- Başlarken'deki "iCloud'dan devam et" açık onaydır; varsayılan yine **kapalı**dır ve dokunmadan iCloud'a bakılmaz.
+- Önce hesapta Kumbara kaydı olup olmadığı sorulur; hiç yoksa eşitleme açılmadan hemen "kayıt bulunamadı" görünür.
+- Depo uygulama çalışırken eşitlemeyle yeniden açılır, yeniden başlatma istenmez. Ayar yalnız depo açılabilince
+  kaydedilir; açılamazsa yerel depo kullanılmaya devam eder.
+- İlk indirme bitince tohumlar birleşir (§1.1); kullanıcı kaydı varsa kurulum kapanır, yoksa "kayıt bulunamadı" görünür.
+- **AC-X2-3** Yeni cihazda kurulum formu doldurulmadan öteki cihazın kayıtları görünür; mükerrer hesap oluşmaz.
+
+### 1.4 Eşitleme sorunu uyarısı
+- **iCloud dolu** ve **hesap kapalı** hemen; bağlantı kopması gibi başka hatalar ancak **24 saat** sürerse gösterilir.
+- Özet'in başında kapatılabilir tek satır; Ayarlar › iCloud'da neden, ne yapılacağı ve **Yedek al**. Bildirim gönderilmez.
+- Gönderme ve indirme ayrı izlenir (iCloud doluyken indirme sürer); uyarı yalnız o yöndeki ilk başarıyla kalkar.
+- Sorun yokken durum satırı "Son eşitleme 5 dk önce" gösterir.
+- **AC-X2-4** iCloud doluyken gönderme başarısız olunca uyarı görünür; yer açılıp uygulama yeniden açılınca, gönderme başarılı olduğunda kalkar (sistem bu hatadan sonra aynı oturumda yeniden kurulmuyor).
+
 ## 2. Kilit (T5.2 — REQ-X3)
 - Ayarlar › Kilit: kapalı (varsayılan) | Face ID / Touch ID (yedek: cihaz parolası,
   `deviceOwnerAuthentication`). Uygulamanın ayrı parolası yok.
@@ -69,6 +84,7 @@ Eşitlenmeden açılan iki cihaz aynı vade için birer taslak üretir. Aynı ku
 ### 3.2 İçe aktarma
 - **JSON yedeği geri yükleme:** boş depoya tam; dolu depoya "birleştir" (aynı kimlik
   atlanır) ya da "değiştir" (onaylı, önce otomatik yedek alınır).
+- **Başlarken'de yedekten devam:** boş depoya birebir yüklenir; kayıt varsa ya da iCloud açıksa silmeden birleştirir.
 - **CSV (banka ekstresi):** dosya seç → önizleme (ilk 10 satır) → sütun eşleme (tarih,
   tutar, açıklama zorunlu; tür/kategori opsiyonel) → tarih biçimi ve ondalık ayırıcı
   otomatik tahmin, değiştirilebilir → hedef hesap → **taslak** olarak içe al (C5);

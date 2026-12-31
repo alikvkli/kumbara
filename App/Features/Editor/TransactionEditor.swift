@@ -58,6 +58,16 @@ struct TransactionEditor: View {
 
     /// Kartla yapılan yeni giderde taksit seçilebilir (REQ-L9).
     private var offersInstallments: Bool { editing == nil && kind == .expense && account?.kind == .card }
+    private var isInstallmentPurchase: Bool { offersInstallments && installments > 1 }
+
+    /// Aylık taksit tutarları (kuruş farkı ilk taksitte); taksit seçilmediyse ya da tutar yoksa `nil`.
+    private var installmentAmounts: (first: String, monthly: String)? {
+        guard isInstallmentPurchase, let total = draft.amount else { return nil }
+        let parts = Installments.split(total, count: installments)
+        guard let first = parts.first, let last = parts.last else { return nil }
+        let currency = account?.currency ?? .TRY
+        return (Money(first, currency).formatted(locale: locale), Money(last, currency).formatted(locale: locale))
+    }
 
     /// Yeni işlemi tekrarlayan yapma (REQ-L7, specs/08 §2).
     enum Repetition: Hashable, CaseIterable {
@@ -101,7 +111,7 @@ struct TransactionEditor: View {
     }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 kindSection
                 amountSection
@@ -269,6 +279,9 @@ struct TransactionEditor: View {
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
+        } header: {
+            // Taksitte girilen tutar alımın toplamıdır; aylık tutarı uygulama hesaplar (specs/08 §3.2).
+            if isInstallmentPurchase { Text("Toplam tutar") }
         }
     }
 
@@ -366,6 +379,12 @@ struct TransactionEditor: View {
                             if count == 1 { Text("Peşin").tag(count) } else { Text("\(count) taksit").tag(count) }
                         }
                     }
+                    if let amounts = installmentAmounts {
+                        LabeledContent("Aylık taksit") {
+                            Text(verbatim: amounts.monthly).monospacedDigit()
+                        }
+                        .accessibilityIdentifier("editor.monthly")
+                    }
                 }
                 if editing == nil && kind != .transfer && installments == 1 {
                     Picker("Tekrarla", selection: $repetition) {
@@ -382,10 +401,12 @@ struct TransactionEditor: View {
                 .accessibilityIdentifier("editor.details")
             }
         } footer: {
-            if offersInstallments, installments > 1, let total = draft.amount {
-                let parts = Installments.split(total, count: installments)
-                let currency = account?.currency ?? .TRY
-                Text("\(installments) × \(Money(parts.last ?? 0, currency).formatted(locale: locale)) · ilk taksit bu tarihte, kalanlar her ay aynı gün. Bütçeye her ay yalnız o ayın taksiti sayılır.")
+            if let amounts = installmentAmounts {
+                if amounts.first == amounts.monthly {
+                    Text("İlk taksit bu tarihte, kalanlar her ay aynı gün. Bütçeye her ay yalnız o ayın taksiti sayılır.")
+                } else {
+                    Text("İlk taksit bu tarihte ve kuruş farkıyla \(amounts.first); kalanlar her ay aynı gün. Bütçeye her ay yalnız o ayın taksiti sayılır.")
+                }
             } else if repetition != .none {
                 Text("Sonraki tarihlerde onayına bir taslak gelir; onaylamadan kesinleşmez.")
             } else if editing?.status == .draft {
@@ -406,7 +427,11 @@ struct TransactionEditor: View {
             parts.append(date.formatted(.dateTime.day().month(.abbreviated)))
         }
         if offersInstallments {
-            parts.append(installments == 1 ? String(localized: "Peşin") : String(localized: "\(installments) taksit"))
+            if let amounts = installmentAmounts {
+                parts.append("\(installments) × \(amounts.monthly)")
+            } else {
+                parts.append(installments == 1 ? String(localized: "Peşin") : String(localized: "\(installments) taksit"))
+            }
         }
         if repetition != .none { parts.append(String(localized: repetition.label)) }
         if !note.isEmpty { parts.append(String(localized: "Not var")) }

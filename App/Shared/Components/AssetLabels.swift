@@ -193,6 +193,10 @@ enum SettingsKey {
     static let recentSearches = "search.recent"
     /// İlk açılış kurulumu tamamlandı ya da atlandı.
     static let setupDone = "setup.done"
+    /// Son eşitleme olaylarının özeti (`SyncHealth`, JSON).
+    static let syncHealth = "sync.health"
+    /// Özet'te kapatılan eşitleme uyarısı; sorun çözülünce silinir.
+    static let syncProblemSeen = "sync.problemSeen"
 }
 
 /// "Bozdurma · 5 dk önce" ve tazelik uyarısı (C4, C6, specs/06 §2.4). Sağlayıcı adı gösterilmez.

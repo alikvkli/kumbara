@@ -2,6 +2,7 @@ import KumbaraCore
 import KumbaraData
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// İlk açılış kurulumu (specs/06 §10 "Başlarken"): banka hesabı, kredi kartı ve maaş.
 ///
@@ -14,7 +15,12 @@ struct SetupView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
+    @Environment(StoreHost.self) private var host
 
+    /// "iCloud'dan devam et" seçildi; form yerine indirme durumu görünür.
+    @State private var isRestoring = false
+    @State private var isPickingBackup = false
+    @State private var backupError: String?
     @State private var hasBank = false
     @State private var bankName = String(localized: "Banka")
     @State private var bankBalance = ""
@@ -31,89 +37,132 @@ struct SetupView: View {
     private var salaryAmount: Decimal? { parser.parse(salary).flatMap { $0 > 0 ? $0 : nil } }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Toggle("Banka hesabım var", isOn: $hasBank.animation())
-                    if hasBank {
-                        textField("Hesap adı", text: $bankName)
-                        amountField("Şu anki bakiye", text: $bankBalance, prompt: "0")
-                    }
-                } header: {
-                    Text("Hesapların")
-                } footer: {
-                    Text("Nakit hesabı hazır. Bakiye, işlemlerinden önceki tutardır; bilmiyorsan boş bırak.")
-                }
+        SoftEdgeStack {
+            if isRestoring {
+                ICloudRestoreView(setUpAsNew: { isRestoring = false }, finish: finish)
+            } else {
+                form
+            }
+        }
+        .onChange(of: host.restore) { _, state in
+            if isRestoring, state == .found { finish() }
+        }
+    }
 
+    private var form: some View {
+        Form {
+            if ICloudSync.isAvailableInBuild, !ICloudSync.isEnabled {
                 Section {
-                    Toggle("Kredi kartım var", isOn: $hasCard.animation())
-                    if hasCard {
-                        textField("Kart adı", text: $cardName)
-                        Picker("Ekstre kesim günü", selection: $statementDay.animation()) {
-                            Text("Belirtilmedi").tag(Int?.none)
+                    Button {
+                        isRestoring = true
+                        Task { await host.restoreFromICloud() }
+                    } label: {
+                        Label("iCloud'dan devam et", systemImage: "icloud.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("setup.icloud")
+                } footer: {
+                    Text("Kumbara'yı başka cihazında kullanıyorsan kayıtların gelir ve iCloud eşitlemesi bu cihazda açılır.")
+                }
+            }
+
+            // iCloud'da yer ya da hesap yoksa kayıtlar dosyayla taşınır (specs/06 §10).
+            Section {
+                Button {
+                    isPickingBackup = true
+                } label: {
+                    Label("Yedekten devam et…", systemImage: "arrow.counterclockwise")
+                }
+                .accessibilityIdentifier("setup.backup")
+                .fileImporter(isPresented: $isPickingBackup, allowedContentTypes: [.json], onCompletion: restoreBackup)
+                .alert("Yedek yüklenemedi", isPresented: Binding(get: { backupError != nil }, set: { if !$0 { backupError = nil } }),
+                       presenting: backupError) { _ in
+                    Button("Tamam", role: .cancel) {}
+                } message: { Text(verbatim: $0) }
+            } footer: {
+                Text("iCloud kullanmıyorsan: öteki cihazında Ayarlar › Dışa aktar ve yedekle › \"Tam yedek al\" de, dosyayı AirDrop ile gönder ve burada seç.")
+            }
+
+            Section {
+                Toggle("Banka hesabım var", isOn: $hasBank.animation())
+                if hasBank {
+                    textField("Hesap adı", text: $bankName)
+                    amountField("Şu anki bakiye", text: $bankBalance, prompt: "0")
+                }
+            } header: {
+                Text("Hesapların")
+            } footer: {
+                Text("Nakit hesabı hazır. Bakiye, işlemlerinden önceki tutardır; bilmiyorsan boş bırak.")
+            }
+
+            Section {
+                Toggle("Kredi kartım var", isOn: $hasCard.animation())
+                if hasCard {
+                    textField("Kart adı", text: $cardName)
+                    Picker("Ekstre kesim günü", selection: $statementDay.animation()) {
+                        Text("Belirtilmedi").tag(Int?.none)
+                        ForEach(1...31, id: \.self) { Text(verbatim: "\($0)").tag(Int?.some($0)) }
+                    }
+                    // Kesim günü yokken pasif seçici iki satıra taşıp kafa karıştırıyordu; seçilince çıkar.
+                    if statementDay != nil {
+                        Picker("Son ödeme günü", selection: $paymentDueDay) {
+                            Text("Kesimden 10 gün sonra").tag(Int?.none)
                             ForEach(1...31, id: \.self) { Text(verbatim: "\($0)").tag(Int?.some($0)) }
                         }
-                        // Kesim günü yokken pasif seçici iki satıra taşıp kafa karıştırıyordu; seçilince çıkar.
-                        if statementDay != nil {
-                            Picker("Son ödeme günü", selection: $paymentDueDay) {
-                                Text("Kesimden 10 gün sonra").tag(Int?.none)
-                                ForEach(1...31, id: \.self) { Text(verbatim: "\($0)").tag(Int?.some($0)) }
-                            }
-                        }
-                        amountField("Kart limiti", text: $cardLimit, prompt: String(localized: "İsteğe bağlı"))
                     }
-                } footer: {
-                    if hasCard {
-                        Text("Kesim günüyle ekstre borcu ve son ödeme Ödemeler'de görünür; limitle kalan limit hesaplanır.")
-                    }
+                    amountField("Kart limiti", text: $cardLimit, prompt: String(localized: "İsteğe bağlı"))
                 }
+            } footer: {
+                if hasCard {
+                    Text("Kesim günüyle ekstre borcu ve son ödeme Ödemeler'de görünür; limitle kalan limit hesaplanır.")
+                }
+            }
 
-                Section {
-                    amountField("Aylık net maaş", text: $salary, prompt: String(localized: "İsteğe bağlı"))
-                    if salaryAmount != nil {
-                        Picker("Maaş günü", selection: $salaryDay) {
-                            ForEach(1...31, id: \.self) { Text(verbatim: "\($0)").tag($0) }
-                        }
-                    }
-                } header: {
-                    Text("Gelir")
-                } footer: {
-                    if salaryAmount != nil {
-                        Text("Her ay bu gün onayına bir maaş taslağı gelir; onaylamadan kesinleşmez. \(hasBank ? bankName : String(localized: "Nakit")) hesabına yazılır.")
-                    } else {
-                        Text("Maaşı girersen Ödemeler'de \"maaşa kaç gün\" kaldığı ve ay sonu bakiyen görünür.")
+            Section {
+                amountField("Aylık net maaş", text: $salary, prompt: String(localized: "İsteğe bağlı"))
+                if salaryAmount != nil {
+                    Picker("Maaş günü", selection: $salaryDay) {
+                        ForEach(1...31, id: \.self) { Text(verbatim: "\($0)").tag($0) }
                     }
                 }
-            }
-            .formStyle(.grouped)
-            .keyboardDone()
-            .navigationTitle("Başlarken")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Atla", action: finish)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Başla", action: save)
-                        .primaryActionStyle()
-                        .accessibilityIdentifier("setup.start")
+            } header: {
+                Text("Gelir")
+            } footer: {
+                if salaryAmount != nil {
+                    Text("Her ay bu gün onayına bir maaş taslağı gelir; onaylamadan kesinleşmez. \(hasBank ? bankName : String(localized: "Nakit")) hesabına yazılır.")
+                } else {
+                    Text("Maaşı girersen Ödemeler'de \"maaşa kaç gün\" kaldığı ve ay sonu bakiyen görünür.")
                 }
             }
-            .alert("Kaydedilemedi", isPresented: $saveFailed) {
-                Button("Tamam", role: .cancel) {}
-            } message: {
-                Text("Bilgiler kaydedilemedi. Ayarlar › Hesaplar'dan elle ekleyebilirsin.")
+        }
+        .formStyle(.grouped)
+        .keyboardDone()
+        .navigationTitle("Başlarken")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Atla", action: finish)
             }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Başla", action: save)
+                    .primaryActionStyle()
+                    .accessibilityIdentifier("setup.start")
+            }
+        }
+        .alert("Kaydedilemedi", isPresented: $saveFailed) {
+            Button("Tamam", role: .cancel) {}
+        } message: {
+            Text("Bilgiler kaydedilemedi. Ayarlar › Hesaplar'dan elle ekleyebilirsin.")
         }
     }
 
     /// Etiket solda, değer sağda: alan doluyken de ne olduğu görünür (form'da TextField başlığı
-    /// yalnız yer tutucu olarak çıkar ve yazınca kaybolur).
+    /// yalnız yer tutucu olarak çıkar ve yazınca kaybolur). macOS başlığı ayrıca yazdığından gizlenir.
     private func textField(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
         LabeledContent(title) {
             TextField(title, text: text)
+                .labelsHidden()
                 .multilineTextAlignment(.trailing)
         }
     }
@@ -121,11 +170,27 @@ struct SetupView: View {
     private func amountField(_ title: LocalizedStringKey, text: Binding<String>, prompt: String) -> some View {
         LabeledContent(title) {
             AmountField(title, text: text, prompt: Text(verbatim: prompt))
+                .labelsHidden()
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 #if os(iOS)
                 .keyboardType(.decimalPad)
                 #endif
+        }
+    }
+
+    private func restoreBackup(_ result: Result<URL, any Error>) {
+        guard case let .success(url) = result, let data = DataExchangeView.read(url) else {
+            backupError = String(localized: "Yedek dosyası açılamadı.")
+            return
+        }
+        do {
+            try ExchangeStore(context: context).restoreAtSetup(data, isSyncing: ICloudSync.isEnabled, locale: locale)
+            finish()
+        } catch ExchangeStore.RestoreError.newerVersion {
+            backupError = String(localized: "Bu yedek daha yeni bir sürümden. Açmak için Kumbara'yı güncelle.")
+        } catch {
+            backupError = String(localized: "Dosya bir Kumbara yedeği değil ya da bozuk.")
         }
     }
 

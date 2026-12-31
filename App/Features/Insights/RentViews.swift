@@ -248,7 +248,7 @@ struct RentEditor: View {
     private var rent: Decimal? { AmountParser(locale: locale).parse(rentText).flatMap { $0 > 0 ? $0 : nil } }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     TextField("Ad (ör. Ev kirası)", text: $name)

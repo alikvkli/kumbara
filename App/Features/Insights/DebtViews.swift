@@ -256,7 +256,7 @@ private struct DebtEntrySheet: View {
     private var usable: [LedgerAccount] { accounts.filter { $0.currency == .TRY && $0.kind != .card } }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     AmountField("Tutar", text: $amountText)
@@ -329,7 +329,7 @@ struct PersonEditor: View {
     @State private var isPickingContact = false
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     TextField("Ad", text: $name)
@@ -441,7 +441,7 @@ struct SplitSheet: View {
     private var isValid: Bool { shares.allSatisfy { $0.amount > 0 } && mine > 0 }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     LabeledContent("Toplam", value: transaction.amount.formatted(locale: locale))

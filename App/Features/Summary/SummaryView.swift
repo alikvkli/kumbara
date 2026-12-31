@@ -14,6 +14,8 @@ struct SummaryView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
     @Environment(PriceBoard.self) private var board
+    @Environment(StoreHost.self) private var host
+    @AppStorage(SettingsKey.syncProblemSeen) private var syncProblemSeen = ""
     // Gözlem için: bütçe değişince ekran yeniden hesaplanır.
     @Query private var budgets: [Budget]
     @State private var budgetDetail: BudgetRoute?
@@ -94,6 +96,12 @@ struct SummaryView: View {
         let categories = categoriesByID
 
         return List {
+            if let problem = host.syncProblem, syncProblemSeen != problem.rawValue {
+                Section {
+                    SyncProblemRow(problem: problem) { withAnimation { syncProblemSeen = problem.rawValue } }
+                }
+            }
+
             if let pending = pendingReport {
                 let closed = pending.0
                 Section {

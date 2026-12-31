@@ -21,7 +21,7 @@ struct PriceAlertEditor: View {
     private var threshold: Decimal? { AmountParser(locale: locale).parse(thresholdText).flatMap { $0 > 0 ? $0 : nil } }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     Picker("Koşul", selection: $direction) {

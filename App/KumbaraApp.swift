@@ -8,13 +8,12 @@ import SwiftUI
 @main
 struct KumbaraApp: App {
     @State private var router = AppRouter()
-    @State private var board: PriceBoard
+    @State private var host: StoreHost
     @State private var capture: CaptureSession
     @State private var lock = AppLock()
     #if os(macOS)
     @AppStorage("menubar.enabled") private var showsMenuBar = true
     #endif
-    private let container: ModelContainer
     /// Depo açılamadıysa nedeni; kurtarma ekranı gösterilir (specs/09 §0).
     private var storeFailure: String?
 
@@ -27,6 +26,7 @@ struct KumbaraApp: App {
         // Uygulama hiçbir durumda veri silmez ya da açıklamasız kapanmaz.
         var failure: (any Error)?
         var opened: ModelContainer?
+        var isSyncing = false
         let attempts = isUITesting ? [false] : (ICloudSync.isEnabled ? [true, false] : [false])
         for sync in attempts where opened == nil {
             do {
@@ -35,10 +35,12 @@ struct KumbaraApp: App {
                 // Birleştirme başarısız olursa açılış engellenmez; sonraki turda yeniden denenir.
                 try? SeedMerger.merge(candidate.mainContext)
                 opened = candidate
+                isSyncing = sync
             } catch {
                 failure = error
             }
         }
+        let container: ModelContainer
         if let opened {
             container = opened
             if isUITesting, arguments.contains("-demo-data") {
@@ -49,7 +51,7 @@ struct KumbaraApp: App {
             container = (try? KumbaraContainer.make(inMemory: true))!
             storeFailure = failure.map { String(describing: $0) } ?? "?"
         }
-        _board = State(initialValue: PriceBoard(container: container))
+        _host = State(initialValue: StoreHost(container: container, isSyncing: isSyncing))
         _capture = State(initialValue: CaptureSession(inbox: Self.makeInbox(arguments: arguments)))
     }
 
@@ -76,22 +78,24 @@ struct KumbaraApp: App {
                 StoreRecoveryView(detail: storeFailure)
             } else {
             RootView()
+                .id(host.generation)
                 .modifier(SetupGate())
                 .modifier(CaptureEntry())
                 .modifier(AppLockGate())
                 .environment(lock)
                 .environment(router)
-                .environment(board)
+                .environment(host)
+                .environment(host.board)
                 .environment(capture)
             }
         }
-        .modelContainer(container)
+        .modelContainer(host.container)
         #if os(macOS)
         .commands { KumbaraCommands(router: router, capture: capture) }
         #endif
         #if os(iOS)
-        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) { [board] in
-            await board.refresh()
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) { [host] in
+            await host.board.refresh()
             await MainActor.run { BackgroundRefresh.schedule() }
         }
         #endif
@@ -101,9 +105,9 @@ struct KumbaraApp: App {
         // çizdirir ve döngü hiç bitmez (%100 işlemci, artan bellek). Bu yüzden yalnız farklı değer yazılır.
         MenuBarExtra(isInserted: Binding(get: { showsMenuBar }, set: { if $0 != showsMenuBar { showsMenuBar = $0 } })) {
             MenuBarContent(router: router, capture: capture)
-                .environment(board)
+                .environment(host.board)
         } label: {
-            MenuBarLabel().environment(board)
+            MenuBarLabel().environment(host.board)
         }
 
         Settings {
@@ -111,8 +115,9 @@ struct KumbaraApp: App {
                 SettingsView()
             }
             .frame(minWidth: 480, minHeight: 420)
-            .modelContainer(container)
-            .environment(board)
+            .modelContainer(host.container)
+            .environment(host)
+            .environment(host.board)
             .environment(lock)
         }
         #endif

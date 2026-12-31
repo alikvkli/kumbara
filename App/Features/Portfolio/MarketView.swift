@@ -13,7 +13,7 @@ struct MarketView: View {
     @Query(filter: #Predicate<PriceAlert> { $0.isActive }) private var activeAlerts: [PriceAlert]
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             List {
                 Section {
                     ForEach(shownAssets, id: \.self) { asset in

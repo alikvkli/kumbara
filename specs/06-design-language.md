@@ -146,7 +146,7 @@ TabView {
   "Harcama ekle" ve "Fiş tara" kontrolleri (App Intent tabanlı, REQ-C7).
 
 ### 6.3 Kaydırma kenarları
-- Uzun listelerde sistem kaydırma kenar efekti (`.scrollEdgeEffectStyle(.soft, for: .top)`);
+- Sekme ve sayfalarda sistem kaydırma kenar efekti (`.scrollEdgeEffectStyle(.soft, for: .top)`, `SoftEdgeStack`);
   iOS 27'nin kaydırma altında düz araç çubuğu davranışı standart toolbar ile
   otomatik gelir — üstüne özel blur/gradyan eklenmez.
 - Kahraman bölgenin arkasında hiçbir zaman görsel/gradyan yoktur; içerik sade
@@ -303,12 +303,17 @@ TAKİP ETTİKLERİN   Krediler · Alacak ve borçlar · Abonelikler · Kira art�
 **Başlarken** (ilk açılış; yalnız hiç işlem yokken ve tek "Nakit" hesabı varken, bir kez)
 ```
 Başlarken                    Atla · [Başla]
+iCloud'dan devam et
+Yedekten devam et…
 HESAPLARIN   [ ] Banka hesabım var → ad, şu anki bakiye
              [ ] Kredi kartım var  → ad, kesim günü, son ödeme günü, limit
 GELİR        Aylık net maaş (isteğe bağlı) → maaş günü
 ```
 - Tek sade `Form`; illüstrasyon, selamlama, adım sayacı yok (§9). Her alan isteğe bağlı,
   "Atla" hiçbir şey oluşturmaz. Maaş aylık tekrarlayan gelir kuralı olur (onaylı taslak, C5).
+- **iCloud'dan devam et** en üsttedir: eşitlemeyi açar, kayıtlar inince kurulum kendiliğinden kapanır
+  (specs/09 §1.3). Kayıt yoksa ya da hesap kapalıysa nedeni yazılır ve "Yeni kurulum yap" forma döner.
+- **Yedekten devam et** iCloud'da yer ya da hesap yoksa içindir: dosya seçilir, yüklenince kurulum kapanır (specs/09 §3.2).
 - Güncellemeyle gelen (kaydı olan) kullanıcıya, iCloud açıkken ve UI testlerinde gösterilmez.
 
 **Arama**

@@ -24,7 +24,7 @@ struct PurchaseCheckView: View {
     private var account: LedgerAccount? { accounts.first { $0.id == accountID } }
 
     var body: some View {
-        NavigationStack {
+        SoftEdgeStack {
             Form {
                 Section {
                     AmountField("Tutar", text: $amountText, prompt: Text(verbatim: "12.000"))
