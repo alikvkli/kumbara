@@ -108,6 +108,17 @@ public struct ExchangeStore {
         guard backup.version <= Backup.currentVersion else { throw RestoreError.newerVersion(backup.version) }
 
         if mode == .replace { try deleteAll() } else { try SeedMerger.merge(context) }
+        try insert(backup, updating: false)
+        try context.save()
+    }
+
+    /// Kayıtları depoya yazar, kaydetmez. `updating`: aynı kimlikli kayıt atlanmaz, yedektekiyle güncellenir
+    /// (yakındaki cihazla eşitleme; çift tohum kayıtları orada önceden çözülmüştür).
+    func insert(_ backup: Backup, updating: Bool) throws {
+        func index<T: PersistentModel, Key: Hashable>(_: T.Type, _ key: (T) -> Key) throws -> [Key: T] {
+            Dictionary(try context.fetch(FetchDescriptor<T>()).map { (key($0), $0) }, uniquingKeysWith: { a, _ in a })
+        }
+        func added<T: PersistentModel>(_ item: T) -> T { context.insert(item); return item }
 
         // Kimlik eşlemesi: yedekteki kimlik → depodaki nesne.
         var accounts = Dictionary(try context.fetch(FetchDescriptor<LedgerAccount>()).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -116,16 +127,18 @@ public struct ExchangeStore {
         let bySeed = Dictionary(existingCategories.filter { $0.mergedIntoID == nil }.compactMap { c in c.seedKey.map { ($0, c) } }, uniquingKeysWith: { a, _ in a })
 
         // Yedekteki kimlik gizli bir kopyaysa kayıtlar asılına bağlanır.
-        for (id, account) in accounts {
+        for (id, account) in accounts where !updating {
             if let winner = account.mergedIntoID.flatMap({ accounts[$0] }) { accounts[id] = winner }
         }
-        for (id, category) in categories {
+        for (id, category) in categories where !updating {
             if let winner = category.mergedIntoID.flatMap({ categories[$0] }) { categories[id] = winner }
         }
 
-        for record in backup.accounts where accounts[record.id] == nil {
-            let account = LedgerAccount(name: record.name, kind: .cash, currency: .TRY)
+        for record in backup.accounts where updating || accounts[record.id] == nil {
+            let account = accounts[record.id] ?? added(LedgerAccount(name: record.name, kind: .cash, currency: .TRY))
             account.id = record.id
+            account.name = record.name
+            if updating { account.mergedIntoID = nil }
             account.kindRaw = record.kind
             account.currencyRaw = record.currency
             account.openingBalanceRaw = record.openingBalance
@@ -135,34 +148,41 @@ public struct ExchangeStore {
             account.seedKey = record.seedKey
             account.isArchived = record.isArchived
             account.sortIndex = record.sortIndex
-            account.createdAt = record.createdAt
-            context.insert(account)
+            account.createdAt = updating ? CopyMerger.stamped(account.createdAt, record.createdAt) : record.createdAt
             accounts[record.id] = account
         }
         // Önce üst kategoriler, sonra alt kategoriler (ebeveyn hazır olsun).
         let orderedCategories = backup.categories.filter { $0.parentID == nil } + backup.categories.filter { $0.parentID != nil }
-        for record in orderedCategories where categories[record.id] == nil {
-            if let seed = record.seedKey, let existing = bySeed[seed] {
+        for record in orderedCategories where updating || categories[record.id] == nil {
+            if !updating, let seed = record.seedKey, let existing = bySeed[seed] {
                 categories[record.id] = existing
                 continue
             }
-            let category = LedgerCategory(name: record.name, kind: .expense, symbol: record.symbol, color: .gray)
+            let category = categories[record.id] ?? added(LedgerCategory(name: record.name, kind: .expense, symbol: record.symbol, color: .gray))
             category.id = record.id
+            category.name = record.name
+            category.symbol = record.symbol
+            if updating {
+                category.mergedIntoID = nil
+                category.seededAt = CopyMerger.stampedCategory(category.seededAt, isNew: categories[record.id] == nil, record.seededAt)
+            }
             category.seedKey = record.seedKey
             category.kindRaw = record.kind
             category.colorRaw = record.color
             category.sortIndex = record.sortIndex
             category.isArchived = record.isArchived
-            context.insert(category)
             category.parent = record.parentID.flatMap { categories[$0] }
             categories[record.id] = category
         }
 
-        let existingTransactions = Set(try context.fetch(FetchDescriptor<LedgerTransaction>()).map(\.id))
-        for record in backup.transactions where !existingTransactions.contains(record.id) {
+        let existingTransactions = try index(LedgerTransaction.self) { $0.id }
+        for record in backup.transactions where updating || existingTransactions[record.id] == nil {
             guard let amount = Decimal(canonical: record.amount), amount > 0 else { continue }
-            let transaction = LedgerTransaction(date: record.date, amount: Money(amount, .TRY), kind: .expense)
+            let transaction = existingTransactions[record.id]
+                ?? added(LedgerTransaction(date: record.date, amount: Money(amount, .TRY), kind: .expense))
             transaction.id = record.id
+            transaction.date = record.date
+            transaction.amountRaw = amount.canonicalString
             transaction.currencyRaw = record.currency
             transaction.kindRaw = record.kind
             transaction.statusRaw = record.status
@@ -170,7 +190,7 @@ public struct ExchangeStore {
             transaction.merchant = record.merchant
             transaction.merchantKey = record.merchant.map(MerchantKey.normalize) ?? ""
             transaction.note = record.note
-            transaction.createdAt = record.createdAt
+            transaction.createdAt = updating ? CopyMerger.stamped(transaction.createdAt, record.createdAt) : record.createdAt
             transaction.updatedAt = record.updatedAt
             transaction.recurrenceID = record.recurrenceID
             transaction.dueDay = record.dueDay
@@ -178,72 +198,79 @@ public struct ExchangeStore {
             transaction.installmentIndex = record.installmentIndex
             transaction.installmentCount = record.installmentCount
             transaction.sharedRaw = record.shared
-            context.insert(transaction)
             transaction.account = record.accountID.flatMap { accounts[$0] }
             transaction.toAccount = record.toAccountID.flatMap { accounts[$0] }
             transaction.category = record.categoryID.flatMap { categories[$0] }
         }
 
-        let existingMemories = Set(try context.fetch(FetchDescriptor<MerchantMemory>()).map(\.key))
-        for record in backup.merchantMemories where !existingMemories.contains(record.key) {
+        let existingMemories = try index(MerchantMemory.self) { $0.key }
+        for record in backup.merchantMemories where updating || existingMemories[record.key] == nil {
             guard let category = categories[record.categoryID] else { continue }
-            context.insert(MerchantMemory(key: record.key, displayName: record.displayName, category: category,
-                                          lastUsed: record.lastUsed, useCount: record.useCount))
+            let memory = existingMemories[record.key]
+                ?? added(MerchantMemory(key: record.key, displayName: record.displayName, category: category,
+                                        lastUsed: record.lastUsed, useCount: record.useCount))
+            memory.displayName = record.displayName
+            memory.category = category
+            memory.lastUsed = record.lastUsed
+            memory.useCount = record.useCount
         }
 
-        let existingCustom = Set(try context.fetch(FetchDescriptor<CustomAsset>()).map(\.id))
-        for record in backup.customAssets where !existingCustom.contains(record.id) {
-            let asset = CustomAsset(name: record.name)
+        let existingCustom = try index(CustomAsset.self) { $0.id }
+        for record in backup.customAssets where updating || existingCustom[record.id] == nil {
+            let asset = existingCustom[record.id] ?? added(CustomAsset(name: record.name))
             asset.id = record.id
+            asset.name = record.name
             asset.manualPriceRaw = record.manualPrice
             asset.manualPriceDate = record.manualPriceDate
-            asset.createdAt = record.createdAt
-            context.insert(asset)
+            asset.createdAt = updating ? CopyMerger.stamped(asset.createdAt, record.createdAt) : record.createdAt
         }
 
-        let existingTrades = Set(try context.fetch(FetchDescriptor<AssetTrade>()).map(\.id))
-        for record in backup.trades where !existingTrades.contains(record.id) {
+        let existingTrades = try index(AssetTrade.self) { $0.id }
+        for record in backup.trades where updating || existingTrades[record.id] == nil {
             guard let asset = AssetCode(id: record.assetID),
                   let quantity = Decimal(canonical: record.quantity), let price = Decimal(canonical: record.unitPrice)
             else { continue }
-            let trade = AssetTrade(trade: Trade(id: record.id, asset: asset, side: .buy, quantity: quantity,
-                                                unitPrice: price, fee: 0, date: record.date), note: record.note)
+            let values = Trade(id: record.id, asset: asset, side: .buy, quantity: quantity, unitPrice: price, fee: 0, date: record.date)
+            let trade = existingTrades[record.id] ?? added(AssetTrade(trade: values, note: record.note))
+            trade.apply(values)
+            trade.note = record.note
             trade.sideRaw = record.side
             trade.feeRaw = record.fee
             trade.usdTRYRaw = record.usdTRY
-            trade.createdAt = record.createdAt
+            trade.createdAt = updating ? CopyMerger.stamped(trade.createdAt, record.createdAt) : record.createdAt
             trade.goalID = record.goalID
-            context.insert(trade)
         }
 
-        let existingSnapshots = Set(try context.fetch(FetchDescriptor<PriceSnapshot>()).map { "\($0.assetID)|\($0.day.timeIntervalSince1970)" })
-        for record in backup.snapshots where !existingSnapshots.contains("\(record.assetID)|\(record.day.timeIntervalSince1970)") {
+        let existingSnapshots = try index(PriceSnapshot.self) { "\($0.assetID)|\($0.day.timeIntervalSince1970)" }
+        for record in backup.snapshots where updating || existingSnapshots["\(record.assetID)|\(record.day.timeIntervalSince1970)"] == nil {
             guard let asset = AssetCode(id: record.assetID), let mid = Decimal(canonical: record.mid),
                   let quote = Quote(asset: asset, bid: mid, ask: mid, asOf: record.asOf, source: .manual) else { continue }
-            let snapshot = PriceSnapshot(quote: quote, day: record.day)
+            let snapshot = existingSnapshots["\(record.assetID)|\(record.day.timeIntervalSince1970)"] ?? added(PriceSnapshot(quote: quote, day: record.day))
+            snapshot.asOf = record.asOf
             snapshot.midRaw = record.mid
             snapshot.bidRaw = record.bid
             snapshot.askRaw = record.ask
             snapshot.sourceRaw = record.source
             snapshot.isDerived = record.isDerived
-            context.insert(snapshot)
         }
 
-        let existingBudgets = Set(try context.fetch(FetchDescriptor<Budget>()).map(\.id))
-        for record in backup.budgets where !existingBudgets.contains(record.id) {
-            let budget = Budget(category: record.categoryID.flatMap { categories[$0] }, history: BudgetLimitHistory())
+        let existingBudgets = try index(Budget.self) { $0.id }
+        for record in backup.budgets where updating || existingBudgets[record.id] == nil {
+            let category = record.categoryID.flatMap { categories[$0] }
+            let budget = existingBudgets[record.id] ?? added(Budget(category: category, history: BudgetLimitHistory()))
             budget.id = record.id
+            budget.category = category
             budget.isOverall = record.isOverall
             budget.historyRaw = record.history
-            budget.createdAt = record.createdAt
-            context.insert(budget)
+            budget.createdAt = updating ? CopyMerger.stamped(budget.createdAt, record.createdAt) : record.createdAt
             if !record.isOverall, budget.category == nil { context.delete(budget) }
         }
 
-        let existingRules = Set(try context.fetch(FetchDescriptor<RecurringRule>()).map(\.id))
-        for record in backup.recurringRules where !existingRules.contains(record.id) {
-            let rule = RecurringRule(kind: .expense, amount: 1, frequency: .monthly(day: 1), start: record.start)
+        let existingRules = try index(RecurringRule.self) { $0.id }
+        for record in backup.recurringRules where updating || existingRules[record.id] == nil {
+            let rule = existingRules[record.id] ?? added(RecurringRule(kind: .expense, amount: 1, frequency: .monthly(day: 1), start: record.start))
             rule.id = record.id
+            rule.start = record.start
             rule.kindRaw = record.kind
             rule.amountRaw = record.amount
             rule.isAmountVariable = record.isAmountVariable
@@ -254,73 +281,78 @@ public struct ExchangeStore {
             rule.maxCount = record.maxCount
             rule.lastDue = record.lastDue
             rule.isPaused = record.isPaused
-            rule.createdAt = record.createdAt
-            context.insert(rule)
+            rule.createdAt = updating ? CopyMerger.stamped(rule.createdAt, record.createdAt) : record.createdAt
             rule.account = record.accountID.flatMap { accounts[$0] }
             rule.category = record.categoryID.flatMap { categories[$0] }
         }
 
-        let existingGoals = Set(try context.fetch(FetchDescriptor<Goal>()).map(\.id))
-        for record in backup.goals ?? [] where !existingGoals.contains(record.id) {
-            let goal = Goal(SavingsGoal(id: record.id, name: record.name, target: .amount(0), deadline: record.deadline))
+        let existingGoals = try index(Goal.self) { $0.id }
+        for record in backup.goals ?? [] where updating || existingGoals[record.id] == nil {
+            let values = SavingsGoal(id: record.id, name: record.name, target: .amount(0), deadline: record.deadline)
+            let goal = existingGoals[record.id] ?? added(Goal(values))
+            goal.apply(values)
             goal.kindRaw = record.kind
             goal.assetID = record.assetID
             goal.targetRaw = record.target
             goal.isArchived = record.isArchived
-            goal.createdAt = record.createdAt
-            context.insert(goal)
+            goal.createdAt = updating ? CopyMerger.stamped(goal.createdAt, record.createdAt) : record.createdAt
         }
 
-        let existingPlans = Set(try context.fetch(FetchDescriptor<SavingsPlan>()).map(\.id))
-        for record in backup.plans ?? [] where !existingPlans.contains(record.id) {
+        let existingPlans = try index(SavingsPlan.self) { $0.id }
+        for record in backup.plans ?? [] where updating || existingPlans[record.id] == nil {
             guard let asset = AssetCode(id: record.assetID), let target = SavingsPlanRule.target(canonical: record.target),
                   let trigger = SavingsPlanRule.trigger(canonical: record.trigger) else { continue }
-            let plan = SavingsPlan(SavingsPlanRule(id: record.id, asset: asset, target: target, trigger: trigger,
-                                                   start: record.start, goalID: record.goalID))
+            let values = SavingsPlanRule(id: record.id, asset: asset, target: target, trigger: trigger, start: record.start, goalID: record.goalID)
+            let plan = existingPlans[record.id] ?? added(SavingsPlan(values))
+            plan.apply(values)
             plan.isActive = record.isActive
-            plan.createdAt = record.createdAt
-            context.insert(plan)
+            plan.createdAt = updating ? CopyMerger.stamped(plan.createdAt, record.createdAt) : record.createdAt
         }
 
-        let existingPeople = Set(try context.fetch(FetchDescriptor<Person>()).map(\.id))
-        for record in backup.people ?? [] where !existingPeople.contains(record.id) {
-            let person = Person(name: record.name, contactID: record.contactID)
+        let existingPeople = try index(Person.self) { $0.id }
+        for record in backup.people ?? [] where updating || existingPeople[record.id] == nil {
+            let person = existingPeople[record.id] ?? added(Person(name: record.name, contactID: record.contactID))
             person.id = record.id
+            person.name = record.name
+            person.contactID = record.contactID
             person.remindAt = record.remindAt
             person.isArchived = record.isArchived
-            person.createdAt = record.createdAt
-            context.insert(person)
+            person.createdAt = updating ? CopyMerger.stamped(person.createdAt, record.createdAt) : record.createdAt
         }
-        let existingDebts = Set(try context.fetch(FetchDescriptor<DebtRecord>()).map(\.id))
-        for record in backup.debts ?? [] where !existingDebts.contains(record.id) {
+        let existingDebts = try index(DebtRecord.self) { $0.id }
+        for record in backup.debts ?? [] where updating || existingDebts[record.id] == nil {
             guard let kind = DebtKind(rawValue: record.kind), let amount = Decimal(canonical: record.amount) else { continue }
-            let debt = DebtRecord(personID: record.personID, kind: kind, amount: amount, date: record.date,
-                                  transactionID: record.transactionID)
+            let debt = existingDebts[record.id] ?? added(DebtRecord(personID: record.personID, kind: kind, amount: amount, date: record.date,
+                                                                    transactionID: record.transactionID))
             debt.id = record.id
+            debt.personID = record.personID
+            debt.kindRaw = record.kind
+            debt.amount = amount
+            debt.date = record.date
+            debt.transactionID = record.transactionID
             debt.note = record.note
-            debt.createdAt = record.createdAt
-            context.insert(debt)
+            debt.createdAt = updating ? CopyMerger.stamped(debt.createdAt, record.createdAt) : record.createdAt
         }
 
-        try restoreLoans(backup.loans ?? [])
+        try restoreLoans(backup.loans ?? [], updating: updating)
 
-        let existingAlerts = Set(try context.fetch(FetchDescriptor<PriceAlert>()).map(\.id))
-        for record in backup.priceAlerts where !existingAlerts.contains(record.id) {
+        let existingAlerts = try index(PriceAlert.self) { $0.id }
+        for record in backup.priceAlerts where updating || existingAlerts[record.id] == nil {
             guard let asset = AssetCode(id: record.assetID), let threshold = Decimal(canonical: record.threshold) else { continue }
-            let alert = PriceAlert(rule: PriceAlertRule(asset: asset, direction: .above, threshold: threshold, priceKind: .bid))
+            let alert = existingAlerts[record.id]
+                ?? added(PriceAlert(rule: PriceAlertRule(asset: asset, direction: .above, threshold: threshold, priceKind: .bid)))
             alert.id = record.id
+            alert.assetID = record.assetID
+            alert.thresholdRaw = record.threshold
             alert.directionRaw = record.direction
             alert.priceKindRaw = record.priceKind
             alert.lastSatisfied = record.lastSatisfied
             alert.isActive = record.isActive
             alert.firedAt = record.firedAt
             alert.firedPrice = record.firedPrice
-            alert.createdAt = record.createdAt
-            context.insert(alert)
+            alert.createdAt = updating ? CopyMerger.stamped(alert.createdAt, record.createdAt) : record.createdAt
         }
-        try restoreRents(backup.rents)
-
-        try context.save()
+        try restoreRents(backup.rents, updating: updating)
     }
 
     private func deleteAll() throws {
@@ -344,7 +376,7 @@ public struct ExchangeStore {
         try context.save()
     }
 
-    private func makeBackup(now: Date) throws -> Backup {
+    func makeBackup(now: Date) throws -> Backup {
         var backup = try makeBaseBackup(now: now)
         backup.loans = try loanRecords()
         return backup
@@ -462,6 +494,8 @@ struct Backup: Codable {
     struct Category: Codable {
         var id: UUID; var seedKey: String?; var name: String; var kind: String; var symbol: String; var color: String
         var sortIndex: Int; var isArchived: Bool; var parentID: UUID?
+        /// Yalnız yakındaki cihazla eşitlemede dolu (specs/09 §3.3); yedek dosyasında yok.
+        var seededAt: Date?
     }
     struct Transaction: Codable {
         var id: UUID; var date: Date; var amount: String; var currency: String; var kind: String; var status: String
@@ -532,25 +566,27 @@ extension ExchangeStore {
         }
     }
 
-    func restoreLoans(_ records: [Backup.LoanRecord]) throws {
-        let existing = Set(try context.fetch(FetchDescriptor<Loan>()).map(\.id))
-        for record in records where !existing.contains(record.id) {
+    func restoreLoans(_ records: [Backup.LoanRecord], updating: Bool) throws {
+        let existing = Dictionary(try context.fetch(FetchDescriptor<Loan>()).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for record in records where updating || existing[record.id] == nil {
             guard let principal = Decimal(canonical: record.principal), let rate = Decimal(canonical: record.monthlyRate)
             else { continue }
             let terms = LoanTerms(kind: LoanKind(rawValue: record.kind) ?? .personal, principal: principal, monthlyRate: rate,
                                   taxRate: Decimal(canonical: record.taxRate), termMonths: record.termMonths,
                                   firstDue: record.firstDue, payment: Decimal(canonical: record.payment),
                                   isVariableRate: record.isVariableRate)
-            let loan = Loan(name: record.name, terms: terms)
+            let loan = existing[record.id] ?? Loan(name: record.name, terms: terms)
             loan.id = record.id
+            loan.name = record.name
+            loan.apply(terms)
             loan.accountID = record.accountID
             loan.categoryID = record.categoryID
             loan.paidCount = record.paidCount
             loan.paymentIDsRaw = record.payments
             loan.closedAt = record.closedAt
             loan.closingTransactionID = record.closingTransactionID
-            loan.createdAt = record.createdAt
-            context.insert(loan)
+            loan.createdAt = updating ? CopyMerger.stamped(loan.createdAt, record.createdAt) : record.createdAt
+            if existing[record.id] == nil { context.insert(loan) }
         }
     }
 }

@@ -57,7 +57,7 @@ public enum RecurringMerger {
         context.delete(other)
     }
 
-    private static func copy(_ source: LedgerTransaction, to target: LedgerTransaction) {
+    static func copy(_ source: LedgerTransaction, to target: LedgerTransaction) {
         target.amountRaw = source.amountRaw
         target.currencyRaw = source.currencyRaw
         target.kindRaw = source.kindRaw

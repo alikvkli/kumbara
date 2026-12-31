@@ -5,9 +5,10 @@ dokümanın değiştirilmesini gerektirir.
 
 ## C1 — Sunucu yok
 - Kumbara'nın kendine ait bir backend'i, hesabı, analitiği **yoktur**.
-- Tüm veri cihazda tutulur. Cihazlar arası eşitleme yalnızca kullanıcının **kendi
-  iCloud özel veritabanı** (CloudKit private DB) üzerinden ve **isteğe bağlı** olur.
-- Dışarıya giden tek trafik: herkese açık, anahtarsız piyasa verisi uç noktaları
+- Tüm veri cihazda tutulur. Cihazlar arası eşitleme **isteğe bağlıdır** ve yalnız iki yolla olur:
+  kullanıcının **kendi iCloud özel veritabanı** (CloudKit private DB) ya da iki cihaz arasında,
+  kullanıcının ikisinde de onayladığı **doğrudan ve şifreli** bağlantı (09 §3.3; 2026-12-31 kararı).
+- İnternete giden tek trafik: herkese açık, anahtarsız piyasa verisi uç noktaları
   (bkz. 02). Bu isteklerde kullanıcıya ait hiçbir bilgi (portföy, miktar, kimlik)
   gönderilmez.
 

@@ -37,6 +37,7 @@ struct ICloudSettingsView: View {
                     Label { Text(problem.title) } icon: { Image(systemName: "exclamationmark.icloud").foregroundStyle(.orange) }
                     NavigationLink("Yedek al") { DataExchangeView() }
                         .accessibilityIdentifier("icloud.backup")
+                    NavigationLink("Yakındaki cihazla eşitle") { NearbySyncView() }
                 } footer: {
                     Text(problem.advice)
                 }

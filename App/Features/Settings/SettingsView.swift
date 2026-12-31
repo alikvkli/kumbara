@@ -88,6 +88,12 @@ struct SettingsView: View {
                     }
                 }
                 NavigationLink {
+                    NearbySyncView()
+                } label: {
+                    Label("Yakındaki cihazla eşitle", systemImage: "laptopcomputer.and.iphone")
+                }
+                .accessibilityIdentifier("settings.nearby")
+                NavigationLink {
                     DataExchangeView()
                 } label: {
                     Label("Dışa aktar ve yedekle", systemImage: "externaldrive")

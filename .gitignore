@@ -2,6 +2,7 @@
 *.xcodeproj
 *.xcworkspace
 !Packages/**/*.xcworkspace
+Config/Kumbara-Info.plist
 
 # Derleme
 .build/

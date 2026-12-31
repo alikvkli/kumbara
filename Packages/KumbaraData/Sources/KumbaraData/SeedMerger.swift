@@ -8,6 +8,7 @@ import SwiftData
 public enum SeedMerger {
     /// Tekrar çağrılması güvenlidir; değişiklik yoksa kaydetmez.
     public static func merge(_ context: ModelContext) throws {
+        try CopyMerger.merge(context)
         try mergeCategories(context)
         try mergeAccounts(context)
         if context.hasChanges { try context.save() }

@@ -92,6 +92,29 @@ Eşitlenmeden açılan iki cihaz aynı vade için birer taslak üretir. Aynı ku
 - Aynı satır iki kez içe alınmaz (tarih + tutar + açıklama ile tekrar kontrolü; "12 satır
   zaten var, atlandı").
 
+### 3.3 Yakındaki cihazla eşitleme (REQ-X10)
+Ayarlar › **Yakındaki cihazla eşitle**; iki cihazda da ekran açıkken çalışır, arka planda sürmez.
+- **Bağlantı:** Bonjour `_kumbara-sync._tcp`, aynı ağ ya da cihazdan cihaza Wi-Fi (`includePeerToPeer`). Ağda yalnız cihaz adı
+  ve her açılışta değişen bir etiket duyurulur.
+- **Güvenlik:** tek kullanımlık X25519, taahhütlü 6 haneli kod; iki kullanıcı da kodu onaylamadan kayıt gönderilmez.
+  İletiler ChaCha20-Poly1305 ile şifreli ve sıralı.
+- **Birleştirme üç yönlüdür:** her cihaz, eş başına son 3 ortak hâlin kayıt özetlerini saklar (`yakin-esitleme.json`; şema değişmez).
+  Ortak hâlde olup bir tarafta olmayan kayıt silinmiştir. Bir tarafta silinip ötekinde düzeltilen kayıt kalır.
+  İkisinde de değişen işlemde son düzenlenen, zamanı tutulmayan kayıtlarda eşitlemeyi başlatan cihazınki geçerlidir.
+  Uygulamanın kendiliğinden değiştirdiği alanlar (taksitin kesinleşmesi, kuralın son vadesi) düzeltme sayılmaz.
+- Silinen hesaba ya da kategoriye öteki cihazda kayıt bağlandıysa hesap/kategori geri gelir.
+- Varsayılan kategoriler ve Nakit `SeedMerger` kuralıyla teke iner; atlanan vadeler de aktarılır.
+- İki cihaz sonucu uygulamadan **önce** karşılaştırır; uyuşmazsa hiçbir kayıt değişmez. Değişiklikten önce otomatik yedek alınır.
+- `Backup`'a alan eklenince `nearbyFormat` artar; farklı biçimli sürümler eşitlenmez.
+- İlk eşitlemede ortak hâl yoktur: kayıtlar birleşir, silme aktarılmaz. İki cihaza ayrı ayrı girilen aynı harcama iki kayıttır.
+- Ayarlar (kilit, bildirim, fiyat türü) eşitlenmez.
+- **iCloud ile birlikte:** yakından gelen kayıt sonra iCloud'dan bir de öteki cihazın kopyası olarak iner. `CopyMerger` aynı
+  kimlikli kopyaları teke indirir; kalan, her kopyada farklı olan damgayla (`createdAt`in saniye altı) iki cihazda aynı seçilir.
+  Hesap ve kategori kopyası gizlenir. İşlemde son düzenlenen içerik kalır; öteki türlerde arada yalnız kopyada yapılan düzeltme kaybolabilir.
+- **AC-X10-1** Telefonda bir gider düzeltilip biri silinir, Mac'te biri eklenir → eşitlemeden sonra ikisi birebir aynı.
+- **AC-X10-3** Yakından eşitlenen iki cihazda sonra iCloud açılınca hiçbir kayıt çiftlenmez, bakiyeler değişmez.
+- **AC-X10-2** Kod onaylanmazsa ya da araya giren olursa iki cihazda da kayıt değişmez.
+
 ## 4. Widget'lar, kontroller, menü çubuğu (T5.4 — REQ-X5, X8, X9)
 - **Küçük:** gram altın (seçilebilir varlık) fiyatı + günlük değişim + "az önce".
 - **Orta:** birikim toplamı, kâr/zarar, en büyük 3 pozisyon.

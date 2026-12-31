@@ -133,8 +133,8 @@ struct DataExchangeView: View {
         }
     }
 
-    /// "Yerine koy"dan önce mevcut veri uygulamanın Belgeler klasörüne yazılır (Dosyalar'da görünür).
-    private static func saveSafetyBackup(_ data: Data) throws {
+    /// "Yerine koy"dan ve yakındaki cihazla eşitlemeden önce mevcut veri uygulamanın Belgeler klasörüne yazılır (Dosyalar'da görünür).
+    static func saveSafetyBackup(_ data: Data) throws {
         let folder = URL.documentsDirectory.appending(path: "Yedekler", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let name = "Kumbara-otomatik-yedek-\(Date.now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false))).json"

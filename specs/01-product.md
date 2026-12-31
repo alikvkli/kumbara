@@ -50,6 +50,7 @@ benim önerilerimdir; onayına bağlıdır.
   vadesi gelen işlem **taslak** olarak oluşur, kullanıcı onaylar (C5).
 - **REQ-L8** Kredi kartı hesabında "ekstre kesim günü" tanımlanabilir; dönem
   harcaması ayrıca gösterilir. `[Ö]`
+- **REQ-L10** Kart ödemeleri tek ekranda: hangi karta, hangi ay, ne kadar (specs/08 §3.3).
 - **REQ-L9** `[Ö]` Taksitli harcama: toplam tutar ve taksit sayısı girildiğinde
   gelecek aylara taksit kayıtları planlanır. (Türkiye'de çok yaygın.)
 
@@ -116,6 +117,7 @@ benim önerilerimdir; onayına bağlıdır.
   diline tam uyumludur (06).
 - **REQ-X2** iCloud eşitleme opsiyoneldir, varsayılan kapalı; açılınca CloudKit
   private DB kullanılır.
+- **REQ-X10** Yakındaki cihazla eşitleme: iCloud'suz ve internetsiz; ekleme, düzeltme ve silme iki yöne (specs/09 §3.3).
 - **REQ-X3** Face ID / Touch ID / parola kilidi; uygulama arka plana geçince
   ekran önizlemesi bulanıklaştırılır.
 - **REQ-X4** CSV ve JSON dışa aktarma; CSV içe aktarma (sütun eşleme ekranı ile).
