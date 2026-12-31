@@ -4,15 +4,10 @@ import SwiftUI
 
 /// Ayarlar. iOS'ta sayfa, macOS'ta `Settings` sahnesi.
 struct SettingsView: View {
-    #if os(iOS)
-    @AppStorage(LiveReceiptScanner.settingKey) private var liveScan = false
-    #endif
     #if os(macOS)
     @AppStorage("menubar.enabled") private var showsMenuBar = true
     #endif
     @AppStorage(SettingsKey.priceKind) private var priceKind: PriceKind = .bid
-    @AppStorage(SettingsKey.costMethod) private var costMethod: CostMethod = .averageCost
-    @AppStorage(SettingsKey.smartCheck) private var smartCheck = true
     @AppStorage(SettingsKey.reportNotification) private var reportNotification = true
     @AppStorage(SettingsKey.quickSuggestions) private var quickSuggestions = true
 
@@ -42,9 +37,6 @@ struct SettingsView: View {
                 Picker("Birikimin değeri", selection: $priceKind) {
                     ForEach(PriceKind.allCases, id: \.self) { Text($0.valueLabel).tag($0) }
                 }
-                Picker("Kâr hesabı", selection: $costMethod) {
-                    ForEach(CostMethod.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
                 NavigationLink {
                     PriceAlertsView()
                 } label: {
@@ -57,30 +49,10 @@ struct SettingsView: View {
             }
             Section {
                 Toggle("Hızlı ekleme önerileri", isOn: $quickSuggestions)
-                Toggle("Akıllı kontrol", isOn: $smartCheck)
-                    .disabled(!SmartReader.isAvailable)
-                #if os(iOS)
-                Toggle("Anında fiş okuma", isOn: $liveScan)
-                    .disabled(!LiveReceiptScanner.isAvailable)
-                #endif
             } header: {
-                Text("İşlem ekleme ve fiş okuma")
+                Text("İşlem ekleme")
             } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Öneriler: o saatte sık harcadığın yerler. Konum kullanılmaz.")
-                    if SmartReader.isAvailable {
-                        Text("Akıllı kontrol: fiş, Apple Intelligence ile cihazında ikinci kez okunur; sonuç farklıysa uyarı görürsün.")
-                    } else {
-                        Text("Akıllı kontrol için Apple Intelligence gerekir; bu cihazda kullanılamıyor.")
-                    }
-                    #if os(iOS)
-                    if LiveReceiptScanner.isAvailable {
-                        Text("Anında fiş okuma: toplam tutar, fotoğraf çekmeden ekranda belirir.")
-                    } else {
-                        Text("Anında fiş okuma bu cihazda kullanılamıyor.")
-                    }
-                    #endif
-                }
+                Text("O saatte sık harcadığın yerler. Konum kullanılmaz.")
             }
             Section {
                 Toggle("Aylık rapor bildirimi", isOn: $reportNotification)
@@ -123,6 +95,11 @@ struct SettingsView: View {
             #endif
             Section {
                 NavigationLink {
+                    AdvancedSettingsView()
+                } label: {
+                    Label("Gelişmiş", systemImage: "slider.horizontal.3")
+                }
+                NavigationLink {
                     AboutView()
                 } label: {
                     Label("Hakkında", systemImage: "info.circle")
@@ -131,6 +108,53 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Ayarlar")
+    }
+}
+
+/// Ayarlar › Gelişmiş: varsayılanı çoğu kişiye uyan, nadiren değişen seçenekler.
+struct AdvancedSettingsView: View {
+    #if os(iOS)
+    @AppStorage(LiveReceiptScanner.settingKey) private var liveScan = false
+    #endif
+    @AppStorage(SettingsKey.costMethod) private var costMethod: CostMethod = .averageCost
+    @AppStorage(SettingsKey.smartCheck) private var smartCheck = true
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Kâr hesabı", selection: $costMethod) {
+                    ForEach(CostMethod.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
+            } header: {
+                Text("Birikim")
+            }
+            Section {
+                Toggle("Akıllı kontrol", isOn: $smartCheck)
+                    .disabled(!SmartReader.isAvailable)
+            } header: {
+                Text("Fiş okuma")
+            } footer: {
+                if SmartReader.isAvailable {
+                    Text("Fiş, Apple Intelligence ile cihazında ikinci kez okunur; sonuç farklıysa uyarı görürsün.")
+                } else {
+                    Text("Apple Intelligence gerekir; bu cihazda kullanılamıyor.")
+                }
+            }
+            #if os(iOS)
+            Section {
+                Toggle("Anında fiş okuma", isOn: $liveScan)
+                    .disabled(!LiveReceiptScanner.isAvailable)
+            } footer: {
+                if LiveReceiptScanner.isAvailable {
+                    Text("Toplam tutar, fotoğraf çekmeden ekranda belirir.")
+                } else {
+                    Text("Bu cihazda kullanılamıyor.")
+                }
+            }
+            #endif
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Gelişmiş")
     }
 }
 

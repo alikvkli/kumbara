@@ -186,4 +186,29 @@ final class TradeUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Bitcoin")).firstMatch
             .waitForExistence(timeout: 5))
     }
+
+    /// Birikim'de grafiğin üstünden yavaş sürüklemek listeyi kaydırır; ayrıntı aralık ve karşılaştırmayı gösterir.
+    @MainActor
+    func testPortfolioChartScrollsAndOpensPerformance() throws {
+        let app = launch()
+        let tab = app.tabBars.buttons["Birikim"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        tab.tap()
+        let chart = app.buttons["portfolio.performance"].firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 2)
+        let before = chart.frame.minY
+        let start = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)),
+                    withVelocity: .slow, thenHoldForDuration: 0.2)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(!chart.exists || chart.frame.minY < before - 50, "Grafiğin üstünden sürükleyince liste kaymadı")
+
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 1.5)
+        chart.tap()
+        XCTAssertTrue(app.navigationBars["Gelişim"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.segmentedControls.buttons["1Y"].waitForExistence(timeout: 5))
+        shot(app, "gelisim")
+    }
 }

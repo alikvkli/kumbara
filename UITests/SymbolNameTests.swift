@@ -9,7 +9,7 @@ final class SymbolNameTests: XCTestCase {
             // Sekme çubuğu (AppSection)
             "house", "arrow.up.arrow.down", "chart.line.uptrend.xyaxis", "calendar", "gauge.with.needle",
             // Ayarlar
-            "wallet.bifold", "tag", "arrow.triangle.2.circlepath", "lock", "icloud", "externaldrive", "info.circle",
+            "wallet.bifold", "tag", "arrow.triangle.2.circlepath", "lock", "icloud", "externaldrive", "info.circle", "slider.horizontal.3",
             // Varsayılan kategoriler (DefaultCategories)
             "cart", "carrot", "bubbles.and.sparkles", "fork.knife", "fork.knife.circle", "cup.and.saucer",
             "takeoutbag.and.cup.and.straw", "car", "fuelpump", "tram", "car.side", "parkingsign", "house", "key",

@@ -101,6 +101,12 @@ final class ScreenshotTests: XCTestCase {
         Thread.sleep(forTimeInterval: 3) // canlı fiyatlar gelsin
         try shot("5-birikim")
 
+        let performance = app.buttons["portfolio.performance"].firstMatch
+        if performance.waitForExistence(timeout: 2) {
+            performance.tap()
+            try shot("5c-gelisim")
+            app.navigationBars.buttons.firstMatch.tap()
+        }
         // Varlıklar grafiğin altında, hedefler onların altında (specs/06 §10).
         let goals = app.staticTexts["Hedefler"].firstMatch
         if reveal(goals) {
@@ -333,6 +339,12 @@ final class ScreenshotTests: XCTestCase {
         app.buttons["Ayarlar"].firstMatch.tap()
         if app.buttons["Hesaplar"].firstMatch.waitForExistence(timeout: 3) {
             try shot("15-ayarlar")
+            let advanced = app.buttons["Gelişmiş"].firstMatch
+            if reveal(advanced) {
+                advanced.tap()
+                try shot("15b-gelismis")
+                app.navigationBars.buttons.firstMatch.tap()
+            }
             let backup = app.buttons["Dışa aktar ve yedekle"].firstMatch
             if reveal(backup) {
                 backup.tap()

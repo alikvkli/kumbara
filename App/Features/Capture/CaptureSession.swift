@@ -36,7 +36,7 @@ final class CaptureSession {
     var review: Review?
     var errorMessage: String?
 
-    /// Ayarlar › Akıllı kontrol (varsayılan açık). UI testlerinde kapalı: sonuç cihaza bağlı olmasın.
+    /// Ayarlar › Gelişmiş › Akıllı kontrol (varsayılan açık). UI testlerinde kapalı: sonuç cihaza bağlı olmasın.
     static var smartCheckEnabled: Bool {
         guard !ProcessInfo.processInfo.arguments.contains("-ui-testing") else { return false }
         return UserDefaults.standard.object(forKey: SettingsKey.smartCheck) as? Bool ?? true

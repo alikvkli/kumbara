@@ -54,7 +54,7 @@ Görüntü ─▶ OCR (Vision) ─▶ [TextLine] ─▶ Belge sınıflandırıc�
    Anlaşma → güven artar; tutar/tarih çatışması → kural kalır, güven < 0,6 ve
    onay ekranı "iki okuma uyuşmadı" der; kuralların bulamadığı alanı metinde
    doğrulanan model değeri doldurur. Bilinen zincir satıcısına model dokunmaz.
-   En fazla 5 sn beklenir; Ayarlar › Fiş okuma › Akıllı kontrol ile kapatılabilir.
+   En fazla 5 sn beklenir; Ayarlar › Gelişmiş › Akıllı kontrol ile kapatılabilir.
 
 ### 2.6 Toplam, ödeme ve görüntü (2026-11-29)
 - "Ödenecek KDV Dahil Tutar" toplamdır; KDV geçen öteki satırlar ve KDV dökümü satırları (oran, matrah, KDV, dahil) değildir.

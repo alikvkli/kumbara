@@ -279,10 +279,10 @@ TAKİP ETTİKLERİN   Krediler · Alacak ve borçlar · Abonelikler · Kira art�
 │ ₺412.870                         │ ← kahraman sayı
 │ ▲ ₺63.420  +%18,20               │ ← gerçekleşmemiş kâr/zarar
 │ Bozdurma · 5 dk önce             │
-│ Yatırdığın  Dolara göre  Gerçekleşen│ ← etiketli sütunlar (Özet'le aynı dil);
-│ 349.450     ▲ 12.400     +3.200  │   olmayan rakam sütun açmaz
-│ [1A][3A][1Y][Tümü]               │ ← segmented Picker
-│ ╱╲__╱‾‾╲_╱‾‾‾ (Swift Charts)      │
+│ Yatırdığın 349.450               │
+│ Gram 5.925 USD 50,79 EUR 55,54 › │ ← piyasa sayfası (§6.1)
+│ Son 3 ay                       › │ ← küçük, dokunuşsuz grafik → Gelişim
+│ ╱╲__╱‾‾╲_╱‾‾‾                     │
 │                                  │
 │ Gram altın   42,5 g     ▲ 30.387 │
 │   ort. 5.210 · şimdi 5.925       │
@@ -294,8 +294,11 @@ TAKİP ETTİKLERİN   Krediler · Alacak ve borçlar · Abonelikler · Kira art�
 ```
 - Bölüm sırası: kahraman · grafik · **Varlıklar** · Hedefler · Birikim planları · Kapanan.
   Varlıklar ekranın asıl içeriğidir; hedef ve planlar onu aşağı itmez.
-- Kahraman bölgede dipnot dizisi yok: "USD'de tutsaydın…", "Gerçekleşen…" gibi cümleler
-  sütun olur; "fiyatı yok" uyarısı bölüm dipnotudur.
+- **Gelişim** (grafiğe dokununca): aralık seçimi, değer okuma ve Yatırdığın · Dolara göre · Gerçekleşen
+  sütunları. Grafik seçimi (`chartXSelection`) yalnız buradadır; Birikim'de kaydırmayı engelliyordu.
+- "Fiyatı yok" uyarısı kahraman bölümün dipnotudur.
+
+**Ayarlar:** nadiren değişen seçenekler (Kâr hesabı, Akıllı kontrol, Anında fiş okuma) **Gelişmiş** sayfasındadır.
 
 **Başlarken** (ilk açılış; yalnız hiç işlem yokken ve tek "Nakit" hesabı varken, bir kez)
 ```
