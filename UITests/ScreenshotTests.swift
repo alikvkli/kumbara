@@ -49,8 +49,10 @@ final class ScreenshotTests: XCTestCase {
                 // İçeriği yukarı it (aşağıdakini getir); öğe yukarıda kaldıysa ya da aşağıda bulunamadıysa
                 // yukarı doğru ara.
                 let towardTop = (element.exists && element.frame.midY < frame.minY + 100) || attempt >= 7
-                let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: towardTop ? 0.35 : 0.65))
-                let to = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: towardTop ? 0.6 : 0.4))
+                // Listenin sol kenar boşluğundan sürüklenir: ortadan başlayan yavaş sürükleme Birikim grafiğine
+                // denk gelince grafik seçimi (chartXSelection) hareketi alıyor, liste kaymıyordu.
+                let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.025, dy: towardTop ? 0.35 : 0.65))
+                let to = window.coordinate(withNormalizedOffset: CGVector(dx: 0.025, dy: towardTop ? 0.6 : 0.4))
                 from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
                 Thread.sleep(forTimeInterval: 0.4)
             }
@@ -315,10 +317,14 @@ final class ScreenshotTests: XCTestCase {
             let field = app.searchFields.firstMatch
             if field.waitForExistence(timeout: 3) {
                 field.tap()
-                app.typeText("Mig")
+                app.typeText("Market")
                 Thread.sleep(forTimeInterval: 1)
                 try shot("29b-arama-sonuc")
-                app.buttons["Vazgeç"].firstMatch.tap()
+                // Aramayı kapatan sistem düğmesinin adı iOS sürümüne göre değişiyor; alanın sağındaki yerine dokunulur.
+                let window = app.windows.firstMatch
+                let row = (field.frame.midY - window.frame.minY) / window.frame.height
+                window.coordinate(withNormalizedOffset: CGVector(dx: 0.917, dy: row)).tap()
+                Thread.sleep(forTimeInterval: 1)
             }
             tapTab("Özet")
         }
