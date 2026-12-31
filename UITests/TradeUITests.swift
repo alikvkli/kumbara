@@ -138,6 +138,10 @@ final class TradeUITests: XCTestCase {
     @MainActor
     func testMarketLayout() throws {
         let app = launch()
+        let tab = app.tabBars.buttons["Birikim"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons["Piyasa fiyatları"].exists, "Piyasa satırı yalnız Birikim'de olmalı")
+        tab.tap()
         let ticker = app.buttons["Piyasa fiyatları"].firstMatch
         XCTAssertTrue(ticker.waitForExistence(timeout: 15))
         ticker.tap()

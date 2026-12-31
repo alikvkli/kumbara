@@ -87,3 +87,5 @@ Kestirmeler / App Intents (REQ-C7), BIST/fon fiyatları (kaynak bulunursa), orta
 - [x] Canlı tarama (VisionKit DataScanner): TOPLAM çekmeden önce bulunur ve sabitlenince söylenir; çekilen
       kare mevcut okuma hattından geçer. Varsayılan kapalı (Ayarlar › Anında fiş okuma); kamera gerektirdiği için
       cihazda Team ID ile denenecek. Belge kamerası yedek olarak kalır.
+- [x] Sadeleştirme 1: piyasa satırı yalnız Birikim'de, görünür tür seçimi, "Diğer ayrıntılar", Ödemeler'de yerinde
+      onay, kısa açıklamalar (specs/06 §6, §10).

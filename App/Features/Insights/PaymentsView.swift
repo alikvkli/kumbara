@@ -14,6 +14,7 @@ struct PaymentsView: View {
     @State private var month = LedgerMonth(containing: .now, calendar: .current)
     @State private var selectedDay: Date?
     @State private var snapshot: Snapshot?
+    @State private var editing: LedgerTransaction?
 
     /// Ekranın bütün hesabı. Gövdede değil, açılışta ve her kayıttan sonra bir kez yapılır: gövdede
     /// hesaplanırken (bölümler hiç çizilmese bile) Özet › Ödemeler açılınca uygulama boşa çıkmıyordu
@@ -50,6 +51,7 @@ struct PaymentsView: View {
             }
         }
         .navigationTitle("Ödemeler")
+        .sheet(item: $editing) { TransactionEditor(mode: .edit($0)) }
         .task { if snapshot == nil { snapshot = compute() } }
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
             snapshot = compute()
@@ -81,6 +83,11 @@ struct PaymentsView: View {
                 }
             }
 
+            // Senden iş bekleyen tek bölüm; bu yüzden kaynakların ve takvimin önünde.
+            if !snapshot.pending.isEmpty {
+                PendingDraftsSection(drafts: snapshot.pending) { editing = $0 }
+            }
+
             if !snapshot.cards.isEmpty {
                 Section("Kartlar") {
                     ForEach(snapshot.cards, id: \.0.id) { card in
@@ -102,26 +109,7 @@ struct PaymentsView: View {
             Section {
                 MonthGrid(month: $month, items: items, selectedDay: $selectedDay)
             } footer: {
-                Text("Noktalar o günün ödemeleri (en çok 3), yeşil nokta gelir. Tutar yazan günler ayın en büyük ödeme günleri.")
-            }
-
-            if !snapshot.pending.isEmpty {
-                Section {
-                    ForEach(snapshot.pending) { draft in
-                        LabeledContent {
-                            Text(verbatim: draft.amount.formatted(locale: locale)).monospacedDigit()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: draft.merchant ?? draft.category?.name ?? String(localized: "Tekrarlayan işlem"))
-                                Text(draft.date.formatted(.dateTime.day().month(.wide))).font(.footnote).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                } header: {
-                    Text("Onay bekliyor")
-                } footer: {
-                    Text("Vadesi gelmiş tekrarlar; İşlemler ekranından onaylanınca kesinleşir.")
-                }
+                Text("Yeşil nokta gelir, diğerleri ödeme. Güne dokununca listesi aşağıda.")
             }
 
             Section {
@@ -140,7 +128,7 @@ struct PaymentsView: View {
                     Text("Önümüzdeki 30 gün")
                 }
             } footer: {
-                Text("Tekrarlayan işlemler, kart son ödemeleri, kredi taksitleri ve aboneliklerden. Kartla ödenen abonelikler kart ödemesinin içindedir; \"tahmini\" yazanlar geçmiş ödemelerden çıkarıldı.")
+                Text("Kartla ödenen abonelikler kart ödemesinin içindedir. \"Tahmini\" tutarlar geçmiş ödemelerden.")
             }
         }
     }

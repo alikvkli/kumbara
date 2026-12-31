@@ -26,6 +26,10 @@ struct PortfolioView: View {
                     Text("Altın, döviz veya kripto alımını kaydet; ortalama maliyetini ve bozdurma değerini burada gör.")
                 } actions: {
                     Button("Alım ekle") { router.isPresentingTradeEditor = true }
+                    #if os(iOS)
+                    // Fiyatlara iOS'ta yalnız buradan ulaşılır; birikimi olmayan da görebilsin.
+                    Button("Piyasa fiyatları") { router.isPresentingMarket = true }
+                    #endif
                 }
             } else {
                 content
@@ -105,6 +109,10 @@ struct PortfolioView: View {
                         .foregroundStyle(.orange)
                 }
             }
+
+            #if os(iOS)
+            Section { MarketTickerRow() }
+            #endif
 
             Section {
                 PortfolioChart(trades: trades, priceKind: priceKind, range: range, current: total)

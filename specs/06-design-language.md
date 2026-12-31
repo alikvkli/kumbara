@@ -112,14 +112,12 @@ TabView {
     Tab(role: .search) { SearchView() }          // ayrık arama sekmesi
 }
 .tabBarMinimizeBehavior(.onScrollDown)
-.tabViewBottomAccessory { MarketTickerAccessory() }
 .tabViewStyle(.sidebarAdaptable)                 // iPad: kenar çubuğuna dönüşür
 ```
 - **Ortada "+" sekmesi yok** (sekme gezinme içindir, eylem değil).
-- **Alt aksesuar = canlı piyasa şeridi:** `Gram 5.925 ▲%1,9 · USD 50,79 · 14:05`.
-  `tabViewBottomAccessoryPlacement` `.inline` iken (tab bar küçülmüş) yalnız
-  gram altın; `.expanded` iken 2–3 fiyat. Dokununca piyasa sayfası açılır.
-  Kullanıcı Ayarlar'dan hangi fiyatların görüneceğini seçer veya kapatır.
+- **Alt aksesuar yok (2026-12-31):** piyasa şeridi her sekmede içeriğin üstünü örtüyordu. Fiyatlar
+  Birikim'de, kahraman bölgenin altındaki tek satırdadır (`Gram 5.925 · USD 50,79 · EUR 55,54 ›`);
+  dokununca piyasa sayfası açılır. Birikim boşken aynı sayfa boş durumdaki ikinci düğmeden açılır (§9 istisnası).
 
 ### 6.2 Hızlı ekleme (REQ-L4: ≤ 2 dokunuş)
 - Her sekmenin araç çubuğunda sağda `+` (`ToolbarItem(placement: .primaryAction)`)
@@ -128,10 +126,11 @@ TabView {
 - Sayfa: `.presentationDetents([.medium, .large])`; `.medium`'da tutar + kategori
   + kaydet sığar. iOS 26+ yarı yükseklik sayfa sistem camıyla gelir; arka plan
   rengi verilmez.
-- Formun ilk satırı tutardır. Tür (Gider/Gelir/Transfer) iOS'ta başlık menüsündedir
-  (`toolbarTitleMenu`, "Yeni gider ⌄"); kayıtların çoğu gider olduğundan segment
-  formda yer kaplamaz. macOS'ta formda segment olarak kalır.
-- Sayfanın tamamını değiştiren seçimler de başlık menüsüdür: Alım/satım ("Alım ⌄"), Piyasa ("Altın ⌄"). macOS'ta
+- Formun başında tür segmenti (Gider / Gelir / Transfer) durur, hemen altında odaklı tutar alanı.
+  Başlık menüsündeyken gelirin nereden eklendiği bulunamıyordu (2026-12-31). Öneri çipleri tutarın altındadır.
+- Tarih, taksit, tekrar ve not "Diğer ayrıntılar" altında kapalı gelir; kapalı satır seçimleri özetler
+  ("Bugün · Peşin"). Düzenlemede açık gelir. Hesap her zaman görünür.
+- Alım/satım ve Piyasa sayfalarının seçimi başlık menüsüdür: Alım/satım ("Alım ⌄"), Piyasa ("Altın ⌄"). macOS'ta
   segment. Altın türleri her listede bilinenden az bilinene sıralanır (`GoldKind` sırası).
 - Tutar alanları (`AmountField`) yazarken binlikleri ayırır: 41114 → 41.114; imleç yerinde kalır. Yüzde ve ay alanları
   hariç.
@@ -263,10 +262,10 @@ PR'da biri varsa reddedilir:
 ```
 Önümüzdeki 7 gün  ₺21.400  · 3 ödeme · Maaş: 5 gün sonra
   (footer) 30 gün sonra nakit ve bankada ₺12.300 kalır
+ONAY BEKLEYENLER   vadesi gelmiş tekrarlar; yerinde Onayla / Atla
 KARTLAR            kart başı ekstre borcu, limit → kart ayrıntısı
 TAKİP ETTİKLERİN   Krediler · Alacak ve borçlar · Abonelikler · Kira artışı
 [ay ızgarası]      dokunulan gün aşağıdaki listeyi süzer
-ONAY BEKLİYOR      vadesi gelmiş tekrarlar
 ÖNÜMÜZDEKİ 30 GÜN  kalem listesi
 ```
 

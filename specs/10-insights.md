@@ -93,7 +93,7 @@ Gelecekteki tüm bilinen ödemeler tek görünümde (Özet › Ödemeler; specs/
 - Widget: orta boy "Yaklaşan ödemeler" (sıradaki 3 ödeme).
 
 ## 6. Hızlı ekleme önerisi (T6.6 — REQ-I6)
-Yeni işlem ekranı açıldığında, alışkanlığa uyan 1–3 öneri çipi en üstte:
+Yeni işlem ekranı açıldığında, alışkanlığa uyan 1–3 öneri çipi tutarın hemen altında:
 "☕ Kahve Dünyası ₺185" → tek dokunuş formu doldurur (kaydetmek yine kullanıcıda, C5).
 
 - Model (`QuickAddSuggester`): son 90 gündeki giderler; satıcı + kategori + tutar

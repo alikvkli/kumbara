@@ -123,7 +123,7 @@ benim önerilerimdir; onayına bağlıdır.
 - **REQ-X6** Arayüz Türkçe ve İngilizce; sayı, para ve tarih biçimi sistemin
   yerel ayar kurallarına (CLDR) göre — elle desen yazılmaz. tr_TR'de: `₺1.234,56`,
   `%13,94`, kâr/zarar `+₺10.875,00`.
-- **REQ-X8** iOS: alt aksesuar olarak canlı piyasa şeridi; Denetim Merkezi /
+- **REQ-X8** iOS: Birikim'de canlı piyasa satırı; Denetim Merkezi /
   kilit ekranı / Eylem Butonu için "Harcama ekle" ve "Fiş tara" kontrolleri (06 §6).
 - **REQ-X9** `[Ö]` macOS: menü çubuğu öğesi (canlı fiyat + hızlı ekleme), tam
   menü/klavye desteği, pencereye sürükle-bırak ile fiş içe aktarma (06 §7).

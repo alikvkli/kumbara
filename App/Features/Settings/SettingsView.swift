@@ -53,7 +53,7 @@ struct SettingsView: View {
             } header: {
                 Text("Birikim")
             } footer: {
-                Text("Bozdurma fiyatı, birikimini bugün satsan eline geçecek tutardır; en dürüst değer budur.")
+                Text("Bozdurma fiyatı: birikimini bugün satsan eline geçecek tutar.")
             }
             Section {
                 Toggle("Hızlı ekleme önerileri", isOn: $quickSuggestions)
@@ -67,17 +67,17 @@ struct SettingsView: View {
                 Text("İşlem ekleme ve fiş okuma")
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Öneriler: yeni gider açınca, o gün ve saatte sık harcadığın yerler çıkar. Yalnız bu cihazdaki kayıtlarından; konum kullanılmaz. Bir öneriye uzun basıp \"Bunu önerme\" diyebilirsin.")
+                    Text("Öneriler: o saatte sık harcadığın yerler. Konum kullanılmaz.")
                     if SmartReader.isAvailable {
-                        Text("Akıllı kontrol: fişler, kurallara ek olarak Apple Intelligence ile cihazında bir kez daha okunur; iki sonuç farklıysa uyarı görürsün. Fiş cihazından çıkmaz.")
+                        Text("Akıllı kontrol: fiş, Apple Intelligence ile cihazında ikinci kez okunur; sonuç farklıysa uyarı görürsün.")
                     } else {
-                        Text("Bu cihazda Apple Intelligence kullanılamıyor; fişler yalnızca kurallarla okunur.")
+                        Text("Akıllı kontrol için Apple Intelligence gerekir; bu cihazda kullanılamıyor.")
                     }
                     #if os(iOS)
                     if LiveReceiptScanner.isAvailable {
-                        Text("Anında fiş okuma: kamerayı fişe tuttuğunda toplam tutar, fotoğrafı çekmeden ekranda belirir. Yeni bir özellik; okuyamazsa belge kamerasına her zaman geçebilirsin.")
+                        Text("Anında fiş okuma: toplam tutar, fotoğraf çekmeden ekranda belirir.")
                     } else {
-                        Text("Bu cihazda anında fiş okuma kullanılamıyor; fişler belge kamerasıyla çekilir.")
+                        Text("Anında fiş okuma bu cihazda kullanılamıyor.")
                     }
                     #endif
                 }
@@ -91,7 +91,7 @@ struct SettingsView: View {
             } header: {
                 Text("Bildirimler")
             } footer: {
-                Text("Her ayın 1'i sabah, kapanan ayın raporu hazır olunca haber verir. Raporlar Özet › Aylık raporlar bölümünde durur. Bütçe ve fiyat alarmı bildirimleri kendi ekranlarından kurulur.")
+                Text("Her ayın 1'inde, kapanan ayın raporu hazır olunca gelir.")
             }
             Section {
                 NavigationLink {

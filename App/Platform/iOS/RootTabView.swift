@@ -27,9 +27,6 @@ struct RootTabView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
-        .tabViewBottomAccessory {
-            MarketTickerAccessory()
-        }
         .sheet(isPresented: $router.isPresentingMarket) {
             MarketView()
         }
@@ -100,70 +97,6 @@ struct QuickActionsToolbar: ViewModifier {
             .sheet(isPresented: $showsSettings) {
                 NavigationStack { SettingsView() }
             }
-    }
-}
-
-/// Alt aksesuar: canlı piyasa şeridi (REQ-X8, specs/06 §6.1). Dokununca piyasa sayfası açılır.
-/// Fiyat değişiminde yalnız sistemin rakam geçişi; yanıp sönme yok (specs/06 §5).
-struct MarketTickerAccessory: View {
-    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(PriceBoard.self) private var board
-    @Environment(AppRouter.self) private var router
-    @Environment(\.locale) private var locale
-    @AppStorage(SettingsKey.priceKind) private var priceKind: PriceKind = .bid
-
-    /// Fiyatı gelmeyen kalem şeritte "—" diye durmaz, gizlenir; hiçbiri gelmediyse hepsi yer tutucuyla kalır.
-    private var assets: [AssetCode] {
-        let available = PriceBoard.tickerAssets.filter { board.quote($0) != nil }
-        let shown = available.isEmpty ? PriceBoard.tickerAssets : available
-        if placement == .inline { return [shown[0]] }
-        // iPad'in kısa şeridine üç fiyat sığmıyor. Ölçüp seçen düzen (ViewThatFits) kullanılmaz: kaydırırken
-        // şerit küçülüp büyüdükçe uygulamayı meşgul edip kilitliyordu.
-        return sizeClass == .regular ? Array(shown.prefix(2)) : shown
-    }
-
-    var body: some View {
-        Button {
-            router.isPresentingMarket = true
-        } label: {
-            HStack(spacing: 14) {
-                ForEach(assets, id: \.self) { asset in
-                    TickerItem(title: asset.shortName, quote: board.quote(asset), priceKind: priceKind,
-                               isStale: board.freshness(of: asset) == .stale || board.isOffline)
-                }
-            }
-            .font(.subheadline)
-            .monospacedDigit()
-            .lineLimit(1)
-            .padding(.horizontal)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Piyasa fiyatları"))
-        .accessibilityHint(Text("Tüm fiyatları göster"))
-    }
-}
-
-private struct TickerItem: View {
-    let title: String
-    let quote: Quote?
-    let priceKind: PriceKind
-    let isStale: Bool
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Text(verbatim: title).foregroundStyle(.secondary)
-            if let quote {
-                let value = quote.price(priceKind)
-                Text(verbatim: value.formattedNumber(locale: locale, fractionDigits: value >= 1000 ? 0...0 : 2...2))
-                    .contentTransition(.numericText(value: (value as NSDecimalNumber).doubleValue))
-                    .animation(.default, value: value)
-                    .foregroundStyle(isStale ? Color.secondary : Color.primary)
-            } else {
-                Text(verbatim: "—")
-            }
-        }
     }
 }
 #endif

@@ -55,4 +55,31 @@ final class QuickAddUITests: XCTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         XCTAssertFalse(save.isEnabled)
     }
+
+    /// Gelir menü açmadan, görünür tür seçiminden eklenir; ayrıntılar kapalı gelir ve açılır (specs/06 §6.2).
+    @MainActor
+    func testIncomeIsAddedFromVisibleKindPicker() throws {
+        let app = launch()
+        let add = app.buttons["Yeni işlem"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let amount = app.textFields["editor.amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        app.segmentedControls.buttons["Gelir"].tap()
+        XCTAssertTrue(app.navigationBars["Yeni gelir"].waitForExistence(timeout: 3))
+        amount.tap()
+        app.typeText("300")
+        app.buttons["keyboard.done"].firstMatch.tap()
+
+        let note = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Not")).firstMatch
+        XCTAssertFalse(note.exists, "Ayrıntılar kapalı gelmeli")
+        let details = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Diğer ayrıntılar")).firstMatch
+        for _ in 0..<4 where !(details.exists && details.isHittable) { app.swipeUp(velocity: .slow) }
+        details.tap()
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 3), "Ayrıntılar açılmadı")
+
+        app.buttons["editor.save"].tap()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 5))
+    }
 }

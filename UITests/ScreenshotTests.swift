@@ -131,7 +131,7 @@ final class ScreenshotTests: XCTestCase {
         }
 
         let ticker = app.buttons["Piyasa fiyatları"].firstMatch
-        if ticker.waitForExistence(timeout: 3) {
+        if reveal(ticker) {
             ticker.tap()
             // Tüm piyasa fiyatlarının gelmesini bekle (ağ hızına bağlı; sabit süre yetmiyor).
             let updated = app.staticTexts["Güncellendi"].firstMatch

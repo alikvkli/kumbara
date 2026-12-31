@@ -100,19 +100,7 @@ struct TransactionList: View {
                 }
             }
             if !pending.isEmpty {
-                Section {
-                    ForEach(pending) { draft in
-                        PendingDraftRow(draft: draft) { editing = draft }
-                    }
-                    if pending.count > 1 {
-                        Button("Hepsini onayla") {
-                            let store = RecurringStore(context: context)
-                            for draft in pending { try? store.approve(draft) }
-                        }
-                    }
-                } header: {
-                    Text("Onay bekleyenler")
-                }
+                PendingDraftsSection(drafts: pending) { editing = $0 }
             }
             ForEach(TransactionDay.group(transactions, calendar: calendar)) { day in
                 Section {
@@ -168,6 +156,29 @@ private struct DayHeader: View {
                 Text(verbatim: net.formatted(locale: locale, sign: .always))
                     .monospacedDigit()
             }
+        }
+    }
+}
+
+/// Onay bekleyenler: İşlemler'de ve Ödemeler'de aynı bölüm; ikisinde de yerinde onaylanır.
+struct PendingDraftsSection: View {
+    let drafts: [LedgerTransaction]
+    let edit: (LedgerTransaction) -> Void
+    @Environment(\.modelContext) private var context
+
+    var body: some View {
+        Section {
+            ForEach(drafts) { draft in
+                PendingDraftRow(draft: draft) { edit(draft) }
+            }
+            if drafts.count > 1 {
+                Button("Hepsini onayla") {
+                    let store = RecurringStore(context: context)
+                    for draft in drafts { try? store.approve(draft) }
+                }
+            }
+        } header: {
+            Text("Onay bekleyenler")
         }
     }
 }

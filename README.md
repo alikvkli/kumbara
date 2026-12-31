@@ -51,7 +51,7 @@ Yapı:
 ```
 App/                  SwiftUI uygulaması (tek multiplatform target)
   Features/           Bölümler (Özet, İşlemler, Birikim, Bütçe, Arama, Hızlı ekleme, Ayarlar)
-  Platform/iOS        TabView, alt aksesuar, araç çubuğu (specs/06 §6)
+  Platform/iOS        TabView, araç çubuğu (specs/06 §6)
   Platform/macOS      NavigationSplitView, denetçi, menü komutları (specs/06 §7)
 Packages/KumbaraCore  Saf Swift: Money, CurrencyCode, AssetCode, Quantity, AmountParser, biçimlendirme
 specs/                Spesifikasyonlar — önce burası değişir

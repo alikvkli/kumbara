@@ -51,6 +51,7 @@ struct TransactionEditor: View {
     @State private var confirmsDeletion = false
     @State private var repetition: Repetition = .none
     @State private var installments = 1
+    @State private var showsDetails = false
     @State private var isSplitting = false
     @State private var suggestions: [QuickAddSuggester.Suggestion] = []
     @AppStorage(SettingsKey.quickSuggestions) private var showsSuggestions = true
@@ -61,7 +62,7 @@ struct TransactionEditor: View {
     /// Yeni işlemi tekrarlayan yapma (REQ-L7, specs/08 §2).
     enum Repetition: Hashable, CaseIterable {
         case none, monthly, weekly, yearly
-        var label: LocalizedStringKey {
+        var label: LocalizedStringResource {
             switch self {
             case .none: "Tekrarlama"
             case .monthly: "Her ay"
@@ -102,10 +103,11 @@ struct TransactionEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                kindSection
+                amountSection
                 if editing == nil, kind == .expense, amountText.isEmpty, !suggestions.isEmpty {
                     suggestionsSection
                 }
-                amountSection
                 if kind == .transfer {
                     transferSection
                 } else {
@@ -143,9 +145,7 @@ struct TransactionEditor: View {
             .navigationTitle(editing == nil ? kind.newTitle : "İşlemi düzenle")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
-            #endif
-            #if os(iOS)
-            .toolbarTitleMenu { kindPicker }
+            .listSectionSpacing(.compact)
             // `.keyboard` araç çubuğu yarım yükseklikteki bu sayfada hiç görünmüyordu; çubuk güvenli alana konur.
             .safeAreaBar(edge: .bottom) {
                 if focus != nil { keyboardBar }
@@ -255,12 +255,6 @@ struct TransactionEditor: View {
 
     private var amountSection: some View {
         Section {
-            #if os(macOS)
-            kindPicker
-                .pickerStyle(.segmented)
-                .labelsHidden()
-            #endif
-
             HStack(alignment: .firstTextBaseline) {
                 AmountField("Tutar", text: $amountText, prompt: Text(verbatim: "0"))
                     .font(.largeTitle.weight(.semibold))
@@ -278,13 +272,22 @@ struct TransactionEditor: View {
         }
     }
 
-    /// Tür seçimi. iOS'ta başlık menüsünde durur: kayıtların çoğu gider olduğundan formun en üstünde
-    /// yer kaplamaz, tutar alanı yarım sayfada ilk satır olur. macOS'ta formda segment olarak kalır.
-    private var kindPicker: some View {
-        Picker("Tür", selection: $kind) {
-            ForEach(TransactionKind.allCases, id: \.self) { kind in
-                Text(kind.label).tag(kind)
+    /// Tür seçimi formun başında hep görünür. Başlık menüsündeyken gelir ve transferin nereden
+    /// eklendiği bulunamıyordu (specs/06 §6.2).
+    private var kindSection: some View {
+        Section {
+            Picker("Tür", selection: $kind) {
+                ForEach(TransactionKind.allCases, id: \.self) { kind in
+                    Text(kind.label).tag(kind)
+                }
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .accessibilityIdentifier("editor.kind")
+            #if os(iOS)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+            #endif
         }
     }
 
@@ -355,22 +358,29 @@ struct TransactionEditor: View {
             if kind != .transfer {
                 accountPicker("Hesap", selection: $account)
             }
-            DatePicker("Tarih", selection: $date)
-            if offersInstallments {
-                Picker("Taksit", selection: $installments) {
-                    ForEach(Installments.choices, id: \.self) { count in
-                        if count == 1 { Text("Peşin").tag(count) } else { Text("\(count) taksit").tag(count) }
+            DisclosureGroup(isExpanded: $showsDetails) {
+                DatePicker("Tarih", selection: $date)
+                if offersInstallments {
+                    Picker("Taksit", selection: $installments) {
+                        ForEach(Installments.choices, id: \.self) { count in
+                            if count == 1 { Text("Peşin").tag(count) } else { Text("\(count) taksit").tag(count) }
+                        }
                     }
                 }
-            }
-            if editing == nil && kind != .transfer && installments == 1 {
-                Picker("Tekrarla", selection: $repetition) {
-                    ForEach(Repetition.allCases, id: \.self) { Text($0.label).tag($0) }
+                if editing == nil && kind != .transfer && installments == 1 {
+                    Picker("Tekrarla", selection: $repetition) {
+                        ForEach(Repetition.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
                 }
+                TextField("Not", text: $note, axis: .vertical)
+                    .focused($focus, equals: .note)
+                    .lineLimit(1...4)
+            } label: {
+                LabeledContent("Diğer ayrıntılar") {
+                    if !showsDetails { Text(verbatim: detailsSummary) }
+                }
+                .accessibilityIdentifier("editor.details")
             }
-            TextField("Not", text: $note, axis: .vertical)
-                .focused($focus, equals: .note)
-                .lineLimit(1...4)
         } footer: {
             if offersInstallments, installments > 1, let total = draft.amount {
                 let parts = Installments.split(total, count: installments)
@@ -382,6 +392,25 @@ struct TransactionEditor: View {
                 Text("Bu kayıt onay bekliyor; kaydedince kesinleşir.")
             }
         }
+    }
+
+    /// Kapalı "Diğer ayrıntılar" satırındaki seçimler: "Bugün · Peşin". Kaydedilecek hiçbir şey gizli kalmaz.
+    private var detailsSummary: String {
+        let calendar = Calendar.current
+        var parts: [String] = []
+        if calendar.isDateInToday(date) {
+            parts.append(String(localized: "Bugün"))
+        } else if calendar.isDateInYesterday(date) {
+            parts.append(String(localized: "Dün"))
+        } else {
+            parts.append(date.formatted(.dateTime.day().month(.abbreviated)))
+        }
+        if offersInstallments {
+            parts.append(installments == 1 ? String(localized: "Peşin") : String(localized: "\(installments) taksit"))
+        }
+        if repetition != .none { parts.append(String(localized: repetition.label)) }
+        if !note.isEmpty { parts.append(String(localized: "Not var")) }
+        return parts.joined(separator: " · ")
     }
 
     private func accountPicker(_ title: LocalizedStringKey, selection: Binding<LedgerAccount?>) -> some View {
@@ -423,6 +452,7 @@ struct TransactionEditor: View {
             category = editing.category
             merchant = editing.merchant ?? ""
             note = editing.note
+            showsDetails = true
         } else {
             account = (try? store.defaultAccount()) ?? accounts.first
             if case .create(let initialKind) = mode { kind = initialKind }
