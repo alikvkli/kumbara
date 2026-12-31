@@ -71,9 +71,9 @@ public enum PaymentCalendar {
                                           title: name, source: .card(id)))
         }
         let currentDue = calendar.startOfDay(for: statement.current.due)
-        if statement.currentSpending.amount > 0, currentDue >= start, currentDue <= end {
+        if statement.currentDue.amount > 0, currentDue >= start, currentDue <= end {
             result.append(UpcomingPayment(id: "card:\(id.uuidString):current", date: currentDue,
-                                          amount: statement.currentSpending.amount, title: name, source: .card(id),
+                                          amount: statement.currentDue.amount, title: name, source: .card(id),
                                           isPartial: true))
         }
         return result

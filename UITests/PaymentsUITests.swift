@@ -75,4 +75,27 @@ final class PaymentsUITests: XCTestCase {
         upcoming.tap()
         XCTAssertTrue(app.navigationBars["Ödemeler"].waitForExistence(timeout: 10))
     }
+
+    /// Kart ödemeleri: Ödemeler'den açılır, ay ay liste görünür, kart ayrıntısına gidip dönülür (specs/08 §3.3).
+    @MainActor
+    func testCardPaymentsShowMonths() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing", "-demo-data", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
+        app.launch()
+
+        XCTAssertTrue(app.tabBars.buttons["Ödemeler"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Ödemeler"].tap()
+        let link = app.buttons["payments.cards"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 10), "Kart ödemeleri satırı ilk ekranda yok")
+        link.tap()
+        XCTAssertTrue(app.navigationBars["Kart ödemeleri"].waitForExistence(timeout: 10))
+
+        let bill = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "taksit")).firstMatch
+        XCTAssertTrue(bill.waitForExistence(timeout: 5), "Taksitli ay görünmüyor")
+        bill.tap()
+        XCTAssertTrue(app.navigationBars["Kredi kartı"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Kart ödemeleri"].waitForExistence(timeout: 10))
+    }
 }

@@ -27,6 +27,8 @@ struct PaymentsView: View {
         var balance: Decimal?
         var pending: [LedgerTransaction]
         var cards: [(LedgerAccount, CardStatement)]
+        /// Kart hesabı yoksa `nil`.
+        var cardPlan: CardPaymentPlan?
     }
 
     private func compute() -> Snapshot {
@@ -41,7 +43,8 @@ struct PaymentsView: View {
             pending: ((try? RecurringStore(context: context).pendingDrafts()) ?? []).filter { $0.recurrenceID != nil },
             cards: accounts.compactMap { account in
                 (try? installments.statement(for: account, calendar: calendar)).map { (account, $0) }
-            })
+            },
+            cardPlan: accounts.contains { $0.kind == .card } ? (try? CardPlanStore(context: context).load(calendar: calendar))?.plan : nil)
     }
 
     var body: some View {
@@ -93,6 +96,14 @@ struct PaymentsView: View {
             // Senden iş bekleyen tek bölüm; bu yüzden kaynakların ve takvimin önünde.
             if !snapshot.pending.isEmpty {
                 PendingDraftsSection(drafts: snapshot.pending) { editing = $0 }
+            }
+
+            // Kart toplamı ve sonraki aylar; kart kart şimdiki ekstre aşağıda.
+            if let plan = snapshot.cardPlan {
+                Section {
+                    NavigationLink { CardPaymentsView() } label: { CardPaymentsLinkLabel(plan: plan) }
+                        .accessibilityIdentifier("payments.cards")
+                }
             }
 
             // Takvim isteyene: kapalıyken tek satır. Seçilen günün listesi hemen altında.

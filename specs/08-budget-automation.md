@@ -96,6 +96,17 @@ her şey cihazda, bildirimler yereldir (C1, C2).
 - Planı düzenlemek/silmek: kalan taksitler birlikte değişir; geçmiş taksitler
   korunur.
 
+### 3.3 Kart ödemeleri (REQ-L10)
+Ödemeler › **Kart ödemeleri**: hangi karta, hangi ay, ne kadar.
+- Üstte en yakın ayın toplamı ve aylık çubuklar; altında ay ay, son ödeme gününe göre kartlar → kart ayrıntısı.
+- **Kesilmiş ekstre:** kalan borç. **Süren dönem:** harcama + dönemde tarihi gelecek taksitler + karttan geçecek
+  tekrarlayan ödemeler (bu dönemin onay bekleyenleri dahil; kesilmiş ekstreye düşen onaylanınca sayılır). **Sonraki dönemler:** yalnız taksit ve tekrarlar. Dağılım satırda yazar.
+- Yeni harcama ve abonelik tahmini eklenmez; ekranda "yeni harcama yaptıkça artar" yazar.
+- Son planlı taksite kadar, en az 3 ay. Günü geçmiş borç bu ayın altında durur; faizi eklenmez (specs/11).
+- Son ekstreden fazla ödenen tutar süren dönemden düşer (ödeme takviminde de).
+- Yabancı para kart listede kendi biriminde durur, TL toplamına girmez.
+- Kesim günü girilmemiş kart ayrı bölümde; dokununca hesap düzenlenir.
+
 ## 4. Kestirmeler — ertelendi
 REQ-C7 v1.x adayıdır (2026-11-27 kararı). `TransactionOrigin.intent` ileride kullanılmak üzere kalır.
 
@@ -135,6 +146,8 @@ Hepsi CloudKit uyumlu (opsiyonel ilişkiler, `unique` yok).
 - **AC-L9-1** ₺1.000, 3 taksit → 333,34 + 333,33 + 333,33; toplam tam ₺1.000.
 - **AC-L9-2** Kesim günü 15 olan kartta 20 Kasım alımının ilk taksiti 15 Aralık
   ekstresine düşer.
+- **AC-L10-1** Kesim 15, son ödeme 25: süren dönemde ₺400 harcama, ₺500 taksit, ₺200 tekrar → 25 Ocak'ta ₺1.100;
+  sonraki ay ₺700.
 - **AC-L8-1** Kesim 15: 15 Kasım'daki harcama Kasım dönemine, 16 Kasım'daki
   Aralık dönemine yazılır.
 - **AC-M4-1** Gram altın "6.100 üstü" alarmı: 6.120 gelince bir bildirim, 6.130'da

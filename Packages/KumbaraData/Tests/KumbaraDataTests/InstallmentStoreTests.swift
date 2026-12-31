@@ -56,4 +56,27 @@ struct InstallmentStoreTests {
         #expect(installments.upcomingInstallments(for: card).isEmpty)
         #expect(parts[0].status == .posted && parts[1].status == .posted)
     }
+
+    @Test("Kart planı: taksitler ay ay, onay bekleyen ve gelecek tekrarlar bir kez; kesim günü olmayan kart ayrı")
+    func cardPlan() throws {
+        let now = d(2026, 11, 20)
+        try installments.save(TransactionDraft(amount: 6000, date: now, account: card.ref, merchant: "Zara"),
+                              count: 6, now: now, calendar: calendar)
+        let gym = try ledger.save(TransactionDraft(amount: 100, date: d(2026, 10, 18), account: card.ref, merchant: "Spor"), now: now)
+        let recurring = RecurringStore(context: container.mainContext)
+        try recurring.makeRule(from: gym, frequency: .monthly(day: 18), calendar: calendar)
+        let music = try ledger.save(TransactionDraft(amount: 50, date: d(2026, 11, 5), account: card.ref, merchant: "Müzik"), now: now)
+        try recurring.makeRule(from: music, frequency: .monthly(day: 5), calendar: calendar)
+        try recurring.generateDrafts(now: now, calendar: calendar)
+        let bare = LedgerAccount(name: "Kesimsiz", kind: .card, currency: .TRY, sortIndex: 2)
+        container.mainContext.insert(bare)
+        try container.mainContext.save()
+
+        let result = try CardPlanStore(context: container.mainContext).load(now: now, calendar: calendar)
+        #expect(result.missingStatementDay.map(\.name) == ["Kesimsiz"])
+        // Kesim 15, son ödeme 25. Kasım: girilmiş 150. Sonra her ay 1.000 taksit + 150 tekrar; son ay da tam.
+        #expect(result.plan.months.map { $0.total() } == [150, 1_150, 1_150, 1_150, 1_150, 1_150, 1_150])
+        #expect(result.plan.months[1].bills[0].recurring == 150)   // 18 Kasım taslağı + 5 Aralık
+        #expect(result.plan.months[1].bills[0].spent == 1_000)
+    }
 }

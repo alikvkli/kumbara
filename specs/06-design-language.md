@@ -266,6 +266,7 @@ PR'da biri varsa reddedilir:
 Önümüzdeki 7 gün  ₺21.400  · 3 ödeme · Maaş: 5 gün sonra
   (footer) 30 gün sonra nakit ve bankada ₺12.300 kalır
 ONAY BEKLEYENLER   vadesi gelmiş tekrarlar; yerinde Onayla / Atla
+Kart ödemeleri     en yakın ayın kart toplamı → ay ay, kart kart (specs/08 §3.3)
 Takvim ⌄           kapalı gelir; dokunulan gün alttaki listeyi süzer
 ÖNÜMÜZDEKİ 30 GÜN  ilk 5 kalem · Tümünü göster
 KARTLAR            kart başı ekstre borcu, limit → kart ayrıntısı

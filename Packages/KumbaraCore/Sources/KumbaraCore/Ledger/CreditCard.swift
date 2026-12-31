@@ -64,6 +64,12 @@ public struct CardStatement: Hashable, Sendable {
         return Money(max(value, 0), lastStatement.currency)
     }
 
+    /// Süren dönemden ödenecek: son ekstreyi aşan ödeme bu dönemin harcamasından düşer.
+    public var currentDue: Money {
+        let prepaid = max(paidSinceClosing.amount - lastStatement.amount, 0)
+        return Money(max(currentSpending.amount - prepaid, 0), currentSpending.currency)
+    }
+
     public init(entries: [LedgerEntry], cardID: UUID, currency: CurrencyCode, statementDay: Int, dueDay: Int?,
                 now: Date, calendar: Calendar) {
         let current = StatementPeriod.containing(now, statementDay: statementDay, dueDay: dueDay, calendar: calendar)
