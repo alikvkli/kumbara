@@ -130,6 +130,21 @@ struct BudgetTests {
         #expect(past.remainingDays == 0 && past.perDay.isZero && past.projected?.amount == 620)
     }
 
+    @Test("Ayın son günü ay kapanmış sayılmaz; ertesi gün kapanır, gelecek ay başlamamıştır")
+    func lastDayIsCurrent() {
+        let budget = BudgetSpec(categoryID: cafe, history: history(1000))
+        func status(_ today: Date) -> BudgetStatus {
+            BudgetMath.statuses([budget], entries: [expense("620", cafe)], categories: index, month: november,
+                                today: today, calendar: calendar)[0]
+        }
+        let last = status(day(30))
+        #expect(last.isCurrentMonth && last.remainingDays == 1)
+        #expect(last.perDay.amount == 380)  // kalanın tamamı bugün harcanabilir
+        #expect(status(day(1)).isCurrentMonth)
+        #expect(!status(day(1, month: 12)).isCurrentMonth)
+        #expect(!status(day(31, month: 10)).isCurrentMonth)
+    }
+
     @Test("Günlük birikimli seri: grafik için, bugüne kadar")
     func cumulative() {
         let budget = BudgetSpec(categoryID: market, history: history(4000))

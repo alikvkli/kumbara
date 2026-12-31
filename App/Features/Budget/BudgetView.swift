@@ -152,7 +152,6 @@ extension BudgetStatus {
 
     var progress: Double { (min(max(ratio, 0), 1) as NSDecimalNumber).doubleValue }
     var elapsedFraction: Double { (elapsed as NSDecimalNumber).doubleValue }
-    var isCurrentMonth: Bool { elapsed > 0 && elapsed < 1 }
 
     /// Acil olan önce: aşılanlar, sonra ay sonunda aşacaklar, sonra doluluk.
     static func urgency(_ a: BudgetStatus, _ b: BudgetStatus) -> Bool {

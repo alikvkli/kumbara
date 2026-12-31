@@ -95,6 +95,10 @@ public struct BudgetStatus: Hashable, Sendable, Identifiable {
     /// Bugün dahil ayın kalan günü; geçmiş ayda 0.
     public var remainingDays: Int = 0
 
+    /// İçinde bulunulan ay. Son gün de dahildir: o gün `elapsed` 1 olur ama harcanabilecek bir gün daha
+    /// vardır; bu yüzden `elapsed < 1` ölçütü kullanılmaz.
+    public var isCurrentMonth: Bool { elapsed > 0 && remainingDays > 0 }
+
     /// Bugüne kadar "plana göre" harcanmış olması beklenen tutar (limit × geçen kısım).
     public var expected: Money { Money((limit.amount * elapsed).rounded(scale: 2), limit.currency) }
     /// Plandan sapma: pozitif = plandan ileride (fazla harcıyor), negatif = geride (tasarrufta).
