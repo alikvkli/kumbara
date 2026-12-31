@@ -1,6 +1,6 @@
 import XCTest
 
-/// Özet › Ödemeler › kart ayrıntısı gezintisi (specs/06 §10).
+/// Ödemeler › kart ayrıntısı gezintisi (specs/06 §10).
 ///
 /// Gerileme testi: Ödemeler hem NavigationLink hem router'a bağlı navigationDestination(isPresented:)
 /// ile açılabiliyordu; Ödemeler'den kart ayrıntısına geçince uygulama yanıt vermez oluyordu.
@@ -12,13 +12,16 @@ final class PaymentsUITests: XCTestCase {
         app.launchArguments += ["-ui-testing", "-demo-data", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
         app.launch()
 
-        let payments = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ödemeler")).firstMatch
+        let payments = app.tabBars.buttons["Ödemeler"]
         XCTAssertTrue(payments.waitForExistence(timeout: 15))
         payments.tap()
         XCTAssertTrue(app.navigationBars["Ödemeler"].waitForExistence(timeout: 10))
 
         let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Kredi kartı")).firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        // Kartlar yaklaşan ödemelerin altında; satır ekrana gelmeden oluşmaz.
+        for _ in 0..<8 where !(card.exists && card.isHittable && card.frame.maxY < app.frame.maxY - 120) { app.swipeUp(velocity: .slow) }
+        Thread.sleep(forTimeInterval: 1.5)  // kaydırma dursun; yoksa dokunuş kaydırmayı durdurur
+        XCTAssertTrue(card.exists)
         card.tap()
         XCTAssertTrue(app.navigationBars["Kredi kartı"].waitForExistence(timeout: 10),
                       "Ödemeler'den kart ayrıntısı açılmadı")
@@ -36,7 +39,7 @@ final class PaymentsUITests: XCTestCase {
         app.launchArguments += ["-ui-testing", "-demo-data", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
         app.launch()
 
-        let payments = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ödemeler")).firstMatch
+        let payments = app.tabBars.buttons["Ödemeler"]
         XCTAssertTrue(payments.waitForExistence(timeout: 15))
         payments.tap()
         XCTAssertTrue(app.navigationBars["Ödemeler"].waitForExistence(timeout: 10))
@@ -48,5 +51,28 @@ final class PaymentsUITests: XCTestCase {
         let fewer = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count < %d", before), object: approve)
         XCTAssertEqual(XCTWaiter.wait(for: [fewer], timeout: 5), .completed, "Onaylanan kayıt listeden düşmedi")
         XCTAssertTrue(app.navigationBars["Ödemeler"].exists)
+    }
+
+    /// Bütçe'nin sekmesi yok: Özet'ten tek dokunuşla açılır ve geri dönülür. Yaklaşan ödeme satırı sekmeye götürür.
+    @MainActor
+    func testBudgetAndPaymentsOpenFromSummary() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing", "-demo-data", "-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
+        app.launch()
+
+        XCTAssertTrue(app.tabBars.buttons["Ödemeler"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.tabBars.buttons["Bütçe"].exists)
+        let budget = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Bugün harcayabileceğin")).firstMatch
+        XCTAssertTrue(budget.waitForExistence(timeout: 10))
+        budget.tap()
+        XCTAssertTrue(app.navigationBars["Bütçe"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Özet"].waitForExistence(timeout: 10))
+
+        let upcoming = app.buttons["summary.upcoming"].firstMatch
+        XCTAssertTrue(upcoming.waitForExistence(timeout: 5))
+        upcoming.tap()
+        XCTAssertTrue(app.navigationBars["Ödemeler"].waitForExistence(timeout: 10))
     }
 }

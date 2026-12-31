@@ -5,8 +5,8 @@ extension AppSection {
         switch self {
         case .summary: "Özet"
         case .ledger: "İşlemler"
+        case .payments: "Ödemeler"
         case .portfolio: "Birikim"
-        case .budget: "Bütçe"
         }
     }
 
@@ -15,8 +15,8 @@ extension AppSection {
         switch self {
         case .summary: SummaryView()
         case .ledger: LedgerView()
+        case .payments: PaymentsView()
         case .portfolio: PortfolioView()
-        case .budget: BudgetView()
         }
     }
 }

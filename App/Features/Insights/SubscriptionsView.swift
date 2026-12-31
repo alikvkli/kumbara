@@ -3,7 +3,7 @@ import KumbaraData
 import SwiftData
 import SwiftUI
 
-/// Bütçe › Abonelikler (REQ-I2, specs/10 §2). Liste kendiliğinden bulunur; kullanıcı yalnız düzeltir
+/// Ödemeler › Abonelikler (REQ-I2, specs/10 §2). Liste kendiliğinden bulunur; kullanıcı yalnız düzeltir
 /// ("Abonelik değil") ya da tekrarlayan kurala çevirir.
 struct SubscriptionsView: View {
     @Environment(\.modelContext) private var context
@@ -161,7 +161,7 @@ struct SubscriptionRow: View {
     }
 }
 
-/// Bütçe ekranındaki bağlantı: "Abonelikler · aylık ₺1.230".
+/// Ödemeler'deki bağlantı: "Abonelikler · aylık ₺1.230".
 struct SubscriptionsLinkLabel: View {
     @Environment(\.modelContext) private var context
     @Environment(\.calendar) private var calendar

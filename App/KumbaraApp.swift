@@ -199,7 +199,7 @@ enum DeepLink: String {
     case add, scan, budget, portfolio, market
     /// Kapanan ayın raporu (specs/10 §1): rapor bildirimine dokununca.
     case report
-    /// Özet › Ödemeler (yaklaşan ödemeler widget'ı).
+    /// Ödemeler sekmesi (yaklaşan ödemeler widget'ı).
     case calendar
     /// Birikim planı hatırlatması: plan alımını hazırla (specs/10 §7).
     case plan
@@ -223,15 +223,15 @@ enum DeepLink: String {
             #else
             capture.requestedSource = .files
             #endif
-        case .budget: router.show(.budget)
+        case .budget:
+            router.show(.summary)
+            router.isPresentingBudget = true
         case .portfolio: router.show(.portfolio)
         case .market: router.isPresentingMarket = true
         case .report:
             router.show(.summary)
             router.reportMonth = LedgerMonth(containing: .now, calendar: .current).previous
-        case .calendar:
-            router.show(.summary)
-            router.isPresentingPayments = true
+        case .calendar: router.show(.payments)
         case .plan:
             router.show(.portfolio)
             router.planToBuy = BudgetMonitor.shared.pendingPlanID

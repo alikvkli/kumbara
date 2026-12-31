@@ -107,13 +107,15 @@ Liquid Glass'ın temel ilkesi, uygulamamızın da temel ilkesidir:
 TabView {
     Tab("Özet", systemImage: "house") { SummaryView() }
     Tab("İşlemler", systemImage: "arrow.up.arrow.down") { LedgerView() }   // gelen/giden akış
+    Tab("Ödemeler", systemImage: "calendar") { PaymentsView() }
     Tab("Birikim", systemImage: "chart.line.uptrend.xyaxis") { PortfolioView() }
-    Tab("Bütçe", systemImage: "gauge.with.needle") { BudgetView() }         // tempo göstergesi
     Tab(role: .search) { SearchView() }          // ayrık arama sekmesi
 }
 .tabBarMinimizeBehavior(.onScrollDown)
 .tabViewStyle(.sidebarAdaptable)                 // iPad: kenar çubuğuna dönüşür
 ```
+- **Bütçe sekme değildir (2026-12-31):** Özet'le aynı ayı ve aynı günlük hakkı iki yerde anlatıyordu. Limit çubuğu
+  Özet'teki kategori satırında; Bütçe sayfası Özet'ten tek dokunuş. Yerini Ödemeler aldı.
 - **Ortada "+" sekmesi yok** (sekme gezinme içindir, eylem değil).
 - **Alt aksesuar yok (2026-12-31):** piyasa şeridi her sekmede içeriğin üstünü örtüyordu. Fiyatlar
   Birikim'de, kahraman bölgenin altındaki tek satırdadır (`Gram 5.925 · USD 50,79 · EUR 55,54 ›`);
@@ -173,7 +175,7 @@ TabView {
   (macOS 27 varsayılanı); içerik sütunu `Table`; sağda `.inspector` ile seçili
   kaydın detayı. Kenar çubuğu ikonları sistem rengiyle (macOS 27'de renkli kenar
   çubuğu ikonları geri geldi) — kategori rengi değil, sistem.
-- **Kenar çubuğu:** Özet · İşlemler · Bütçeler · Birikim · Gelen fişler (rozet
+- **Kenar çubuğu:** Özet · İşlemler · Ödemeler · Birikim · Gelen fişler (rozet
   sayısıyla) — ayrıca "Hesaplar" bölümü.
 - **Araç çubuğu:** macOS 27'nin birleşik araç çubuğu; gruplar `ToolbarSpacer`
   ile ayrılır: [Yeni işlem | Fiş içe aktar] — boşluk — [Dönem seçici] —
@@ -223,7 +225,7 @@ PR'da biri varsa reddedilir:
 
 ## 10. Ekranlar — tel kafes (iOS)
 
-**Özet** — tek soru: *bu ay neredeyim, bu hafta ne ödeyeceğim?*
+**Özet** — tek soru: *bu ay neredeyim?*
 ```
 ┌──────────────────────────────────┐
 │ ⚙ Özet               ( ⌕fiş + )  │ ← cam kapsül araç grubu
@@ -236,16 +238,17 @@ PR'da biri varsa reddedilir:
 │           geçen aydan  4 gün     │
 │           %8 az        kaldı     │
 │                                  │
-│ ÖNÜMÜZDEKİ 7 GÜN                 │ ← en yakın 3 kalem + bağlantı
-│ Kredi kartı  2 Ara · son ödeme 8.420│
-│ Netflix      4 Ara · tahmini   229│
-│ (cal) Ödemeler        2 kalem daha ›│ ← Özet › Ödemeler
+│ Önümüzdeki 7 gün       28.996  ›  │ ← tek satır → Ödemeler sekmesi
+│ Sırada Kira, 1 Aralık            │
 │                                  │
-│ HARCAMA DAĞILIMI                 │
+│ HARCAMA VE BÜTÇE                 │
 │ ████████▓▓▓▓▓▒▒▒░░░              │ ← tek yığın çubuk (Swift Charts)
-│ (cart) Market    7.240     %31   │ ← satırda ayrı çubuk yok
-│ (fuel) Ulaşım    2.110     %9    │
-│ (…)    Diğer 5 kategori 3.900 %17│ ← 5'ten fazlaysa ilk 4 + Diğer
+│ (cart) Market    4.023     %11   │
+│ ━━━━━━━━━━━━━━━━━━━━━━━───|──    │ ← yalnız limiti olan kategoride
+│ ₺477 kaldı · limit ₺4.500        │   → bütçe ayrıntısı
+│ (home) Konut    23.680     %63   │
+│ (…)    Diğer 3 kategori 1.482 %4 │ ← 5'ten fazlaysa ilk 4 + limitliler + Diğer
+│ (gauge) Bütçe     1 limit aşıldı ›│ → Özet › Bütçe
 │                                  │
 │ SON İŞLEMLER (3) · Tüm işlemler  │
 │ Aylık raporlar                 › │
@@ -255,18 +258,18 @@ PR'da biri varsa reddedilir:
 - Ay seçimi Özet ile Bütçe arasında ortaktır (Özet'te Ekim → Bütçe'de de Ekim).
   Geçmiş bir aydayken seçicinin yanında "Bu aya dön" durur.
 - Kartlar, krediler, alacak/borç, abonelikler ve kira Özet'in ya da Bütçe'nin sonuna
-  bağlantı olarak eklenmez; hepsi **Ödemeler**'dedir. Bütçe'de yalnız bütçeye karşı
+  bağlantı olarak eklenmez; hepsi **Ödemeler** sekmesindedir. Bütçe'de yalnız bütçeye karşı
   soru kalır ("Alabilir miyim?").
 
-**Ödemeler** (Özet › Ödemeler; yaklaşan ödemeler widget'ı buraya açılır)
+**Ödemeler** (sekme; yaklaşan ödemeler widget'ı buraya açılır)
 ```
 Önümüzdeki 7 gün  ₺21.400  · 3 ödeme · Maaş: 5 gün sonra
   (footer) 30 gün sonra nakit ve bankada ₺12.300 kalır
 ONAY BEKLEYENLER   vadesi gelmiş tekrarlar; yerinde Onayla / Atla
+Takvim ⌄           kapalı gelir; dokunulan gün alttaki listeyi süzer
+ÖNÜMÜZDEKİ 30 GÜN  ilk 5 kalem · Tümünü göster
 KARTLAR            kart başı ekstre borcu, limit → kart ayrıntısı
 TAKİP ETTİKLERİN   Krediler · Alacak ve borçlar · Abonelikler · Kira artışı
-[ay ızgarası]      dokunulan gün aşağıdaki listeyi süzer
-ÖNÜMÜZDEKİ 30 GÜN  kalem listesi
 ```
 
 **Birikim**

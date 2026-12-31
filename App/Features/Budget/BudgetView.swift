@@ -3,7 +3,7 @@ import KumbaraData
 import SwiftData
 import SwiftUI
 
-/// Bütçeler (REQ-B1, B2; specs/08 §1.4).
+/// Özet › Bütçe (REQ-B1, B2; specs/08 §1.4).
 ///
 /// Ekran üç soruya cevap verir: **bugün ne kadar harcayabilirim**, **plana göre neredeyim**,
 /// **bu gidişle ay sonu ne olur**. Kahraman rakam günlük haktır; her çubukta "bugün burada
@@ -25,7 +25,7 @@ struct BudgetView: View {
     private var store: BudgetStore { BudgetStore(context: context) }
 
     var body: some View {
-        let statuses = (try? store.statuses(for: month, calendar: calendar, rate: rate)) ?? []
+        let statuses = (try? store.statuses(for: month, calendar: calendar, rate: board.rateToTRY)) ?? []
         let overall = statuses.first { $0.categoryID == nil }
         let categories = statuses.filter { $0.categoryID != nil }.sorted(by: BudgetStatus.urgency)
         let suggestions = categories.isEmpty ? ((try? store.suggestions(before: month, calendar: calendar)) ?? []) : []
@@ -88,7 +88,7 @@ struct BudgetView: View {
                         }
                     }
 
-                    // Ödeme takvimi, abonelikler ve kira Özet › Ödemeler'de (specs/06 §10). Bütçede yalnız
+                    // Ödeme takvimi, abonelikler ve kira Ödemeler'de (specs/06 §10). Bütçede yalnız
                     // bütçeye karşı soru: "Alabilir miyim?" (specs/10 §3).
                     Section {
                         Button { isCheckingPurchase = true } label: {
@@ -129,9 +129,12 @@ struct BudgetView: View {
         }
     }
 
-    /// Döviz giderleri güncel kurla TRY'ye çevrilir (specs/08 §1.2).
-    private func rate(_ currency: CurrencyCode, _ date: Date) -> Decimal? {
-        board.quote(.fx(currency))?.mid
+}
+
+extension PriceBoard {
+    /// Döviz giderleri güncel kurla TRY'ye çevrilir (specs/08 §1.2). Özet ve Bütçe aynı kuru kullanır.
+    func rateToTRY(_ currency: CurrencyCode, _ date: Date) -> Decimal? {
+        quote(.fx(currency))?.mid
     }
 }
 

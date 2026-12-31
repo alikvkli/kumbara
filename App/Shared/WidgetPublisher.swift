@@ -63,7 +63,7 @@ enum WidgetPublisher {
         // Bütçe: Özet'teki "bugün harcayabileceğin" ile aynı hesap (REQ-B4).
         let month = LedgerMonth(containing: now, calendar: calendar)
         var budget: WidgetSnapshot.Budget?
-        let overall = (try? BudgetStore(context: context).statuses(for: month, calendar: calendar))?.first { $0.categoryID == nil }
+        let overall = (try? BudgetStore(context: context).statuses(for: month, calendar: calendar, rate: board.rateToTRY))?.first { $0.categoryID == nil }
         let net = (try? LedgerStore(context: context).summary(for: month, currency: .TRY, calendar: calendar))?.net
         if let remaining = overall?.remaining ?? net,
            let allowance = DailyAllowance(remaining: remaining, month: month, today: now, calendar: calendar) {

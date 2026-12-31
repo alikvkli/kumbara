@@ -7,7 +7,7 @@ final class SymbolNameTests: XCTestCase {
     func testSymbolNamesExist() {
         let names = [
             // Sekme çubuğu (AppSection)
-            "house", "arrow.up.arrow.down", "chart.line.uptrend.xyaxis", "gauge.with.needle",
+            "house", "arrow.up.arrow.down", "chart.line.uptrend.xyaxis", "calendar", "gauge.with.needle",
             // Ayarlar
             "wallet.bifold", "tag", "arrow.triangle.2.circlepath", "lock", "icloud", "externaldrive", "info.circle",
             // Varsayılan kategoriler (DefaultCategories)

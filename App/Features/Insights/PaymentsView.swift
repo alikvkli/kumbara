@@ -4,8 +4,8 @@ import KumbaraData
 import SwiftData
 import SwiftUI
 
-/// Özet › Ödemeler (REQ-I5, specs/10 §5, specs/06 §10). Yaklaşan her ödemenin ve kaynağının tek yeri:
-/// 7 günlük toplam, kartlar, krediler, alacak/borç, abonelikler, kira; ardından ay ızgarası ve liste.
+/// Ödemeler sekmesi (REQ-I5, specs/10 §5, specs/06 §10). Yaklaşan her ödemenin ve kaynağının tek yeri:
+/// 7 günlük toplam, onay bekleyenler, yaklaşan ödemeler; ardından kartlar, krediler, alacak/borç, abonelikler, kira.
 /// Kayıt oluşturmaz.
 struct PaymentsView: View {
     @Environment(\.modelContext) private var context
@@ -15,9 +15,12 @@ struct PaymentsView: View {
     @State private var selectedDay: Date?
     @State private var snapshot: Snapshot?
     @State private var editing: LedgerTransaction?
+    @State private var showsCalendar = false
+    @State private var showsAll = false
+    @Environment(\.scenePhase) private var scenePhase
 
     /// Ekranın bütün hesabı. Gövdede değil, açılışta ve her kayıttan sonra bir kez yapılır: gövdede
-    /// hesaplanırken (bölümler hiç çizilmese bile) Özet › Ödemeler açılınca uygulama boşa çıkmıyordu
+    /// hesaplanırken (bölümler hiç çizilmese bile) Ödemeler açılınca uygulama boşa çıkmıyordu
     /// (PaymentsUITests; tanı: hiçbir bölüm çizilmeden de kilitleniyordu, Özet'ten başka sayfa açılıyordu).
     struct Snapshot {
         var items: [UpcomingPayment]
@@ -53,6 +56,8 @@ struct PaymentsView: View {
         .navigationTitle("Ödemeler")
         .sheet(item: $editing) { TransactionEditor(mode: .edit($0)) }
         .task { if snapshot == nil { snapshot = compute() } }
+        // Sekme açık kaldığından gün değişmiş olabilir.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { snapshot = compute() } }
         .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
             snapshot = compute()
         }
@@ -65,6 +70,8 @@ struct PaymentsView: View {
         let thirty = PaymentCalendar.window(items, from: today, days: 30, calendar: calendar)
         let income = PaymentCalendar.nextIncome(items, from: today, calendar: calendar)
         let listed = selectedDay.map { day in items.filter { $0.date == day } } ?? thirty.items
+        let collapsedCount = 5
+        let visible = showsAll || selectedDay != nil || listed.count <= collapsedCount + 1 ? listed : Array(listed.prefix(collapsedCount))
 
         return List {
             Section {
@@ -88,28 +95,31 @@ struct PaymentsView: View {
                 PendingDraftsSection(drafts: snapshot.pending) { editing = $0 }
             }
 
-            if !snapshot.cards.isEmpty {
-                Section("Kartlar") {
-                    ForEach(snapshot.cards, id: \.0.id) { card in
-                        NavigationLink { CardDetailView(account: card.0) } label: {
-                            CardSummaryRow(account: card.0, statement: card.1)
-                        }
-                    }
-                }
-            }
-
-            // Ödemelerin kaynakları; eskiden Özet ve Bütçe'nin sonuna dağılmıştı.
-            Section("Takip ettiklerin") {
-                NavigationLink { LoansView() } label: { LoansLinkLabel() }
-                NavigationLink { PeopleView() } label: { DebtsLinkLabel() }
-                NavigationLink { SubscriptionsView() } label: { SubscriptionsLinkLabel() }
-                NavigationLink { RentContractsView() } label: { RentLinkLabel() }
-            }
-
+            // Takvim isteyene: kapalıyken tek satır. Seçilen günün listesi hemen altında.
             Section {
-                MonthGrid(month: $month, items: items, selectedDay: $selectedDay)
+                Button {
+                    showsCalendar.toggle()
+                    if !showsCalendar { selectedDay = nil }
+                } label: {
+                    HStack {
+                        Label("Takvim", systemImage: "calendar")
+                        Spacer()
+                        Image(systemName: showsCalendar ? "chevron.up" : "chevron.down")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(showsCalendar ? Text("Açık") : Text("Kapalı"))
+                if showsCalendar {
+                    MonthGrid(month: $month, items: items, selectedDay: $selectedDay)
+                }
             } footer: {
-                Text("Yeşil nokta gelir, diğerleri ödeme. Güne dokununca listesi aşağıda.")
+                if showsCalendar {
+                    Text("Yeşil nokta gelir, diğerleri ödeme. Güne dokununca listesi aşağıda.")
+                }
             }
 
             Section {
@@ -117,8 +127,11 @@ struct PaymentsView: View {
                     Text(selectedDay == nil ? LocalizedStringKey("Önümüzdeki 30 günde bilinen ödeme yok.") : LocalizedStringKey("Bu gün için ödeme yok."))
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(listed) { item in
+                    ForEach(visible) { item in
                         UpcomingRow(item: item)
+                    }
+                    if visible.count < listed.count {
+                        Button("Tümünü göster (\(listed.count))") { showsAll = true }
                     }
                 }
             } header: {
@@ -129,6 +142,24 @@ struct PaymentsView: View {
                 }
             } footer: {
                 Text("Kartla ödenen abonelikler kart ödemesinin içindedir. \"Tahmini\" tutarlar geçmiş ödemelerden.")
+            }
+
+            if !snapshot.cards.isEmpty {
+                Section("Kartlar") {
+                    ForEach(snapshot.cards, id: \.0.id) { card in
+                        NavigationLink { CardDetailView(account: card.0) } label: {
+                            CardSummaryRow(account: card.0, statement: card.1)
+                        }
+                    }
+                }
+            }
+
+            // Ödemelerin kaynakları.
+            Section("Takip ettiklerin") {
+                NavigationLink { LoansView() } label: { LoansLinkLabel() }
+                NavigationLink { PeopleView() } label: { DebtsLinkLabel() }
+                NavigationLink { SubscriptionsView() } label: { SubscriptionsLinkLabel() }
+                NavigationLink { RentContractsView() } label: { RentLinkLabel() }
             }
         }
     }
@@ -346,8 +377,8 @@ struct UpcomingRow: View {
     }
 }
 
-/// Özet › "Önümüzdeki 7 gün": en yakın üç kalem ve Ödemeler bağlantısı.
-struct UpcomingPaymentsSection: View {
+/// Özet'teki tek satır: 7 günün toplamı ve sıradaki ödeme; dokununca Ödemeler sekmesi.
+struct UpcomingPaymentsRow: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
     @Environment(\.calendar) private var calendar
@@ -361,37 +392,35 @@ struct UpcomingPaymentsSection: View {
         let today = calendar.startOfDay(for: .now)
         let items = (try? InsightStore(context: context).upcomingPayments(from: today, days: 7, calendar: calendar)) ?? []
         let week = PaymentCalendar.window(items, from: today, days: 7, calendar: calendar)
-        Section {
-            ForEach(week.items.prefix(3)) { item in
-                UpcomingRow(item: item)
-            }
-            // NavigationLink değil: Ödemeler Özet'te tek yoldan, router'a bağlı navigationDestination ile açılır
-            // (widget de aynı yolu kullanır). İkisi birlikteyken bağlama `false` dururken sayfa bağlantıyla
-            // açılıyor; Ödemeler'den bir sayfaya daha geçilince gezinti sürekli yeniden hesaplanıp uygulama
-            // kilitleniyordu (kart ayrıntısı açılmıyordu).
-            Button { router.isPresentingPayments = true } label: {
-                HStack {
-                    Label("Ödemeler", systemImage: "calendar")
-                    Spacer()
-                    if week.items.count > 3 {
-                        Text("\(week.items.count - 3) kalem daha")
-                            .foregroundStyle(.secondary)
+        let next = week.items.first { !$0.isIncome }
+        Button { router.show(.payments) } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Önümüzdeki 7 gün")
+                    Group {
+                        if let next {
+                            Text("Sırada \(next.title), \(next.date.formatted(.dateTime.day().month(.wide)))")
+                        } else {
+                            Text("Bilinen ödeme yok")
+                        }
                     }
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 }
-                .contentShape(Rectangle())
+                Spacer()
+                if next != nil {
+                    Text(verbatim: Money(week.outgoing, .TRY).formatted(locale: locale, fractionDigits: 0))
+                        .monospacedDigit()
+                }
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
             }
-            .buttonStyle(.plain)
-        } header: {
-            Text("Önümüzdeki 7 gün")
-        } footer: {
-            if week.items.isEmpty {
-                Text("Bu hafta bilinen ödeme yok. Kartlar, krediler, abonelikler ve kira Ödemeler'de.")
-            } else if week.outgoing > 0 {
-                Text("Toplam \(Money(week.outgoing, .TRY).formatted(locale: locale, fractionDigits: 0)) ödeme.")
-            }
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("summary.upcoming")
+        .accessibilityHint(Text("Ödemeler'i aç"))
     }
 }

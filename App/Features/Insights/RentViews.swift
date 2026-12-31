@@ -3,7 +3,7 @@ import KumbaraData
 import SwiftData
 import SwiftUI
 
-/// Bütçe › Kira artışı (REQ-I9, specs/12). Hesap TÜFE tablosundan; kayıt üretmez.
+/// Ödemeler › Kira artışı (REQ-I9, specs/12). Hesap TÜFE tablosundan; kayıt üretmez.
 struct RentContractsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.calendar) private var calendar
@@ -380,7 +380,7 @@ struct RentEditor: View {
     }
 }
 
-/// Bütçe ekranındaki bağlantı: "Kira artışı · yenileme 1 Aralık".
+/// Ödemeler'deki bağlantı: "Kira artışı · yenileme 1 Aralık".
 struct RentLinkLabel: View {
     @Environment(\.calendar) private var calendar
     @Query(sort: \RentContract.createdAt) private var contracts: [RentContract]

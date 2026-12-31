@@ -89,3 +89,4 @@ Kestirmeler / App Intents (REQ-C7), BIST/fon fiyatları (kaynak bulunursa), orta
       cihazda Team ID ile denenecek. Belge kamerası yedek olarak kalır.
 - [x] Sadeleştirme 1: piyasa satırı yalnız Birikim'de, görünür tür seçimi, "Diğer ayrıntılar", Ödemeler'de yerinde
       onay, kısa açıklamalar (specs/06 §6, §10).
+- [x] Sadeleştirme 2: Ödemeler sekmesi; Bütçe Özet'in içinde, limit çubukları kategori satırında (specs/06 §6.1, §10).

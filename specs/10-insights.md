@@ -38,7 +38,7 @@ Algılama (`SubscriptionDetector`):
 - Zaten tekrarlayan kural olan ödemeler "tanımlı" olarak listelenir, yeniden önerilmez.
 - Taksitler ve transferler hariç.
 
-Ekran (Özet › Ödemeler › Abonelikler):
+Ekran (Ödemeler › Abonelikler):
 - Toplam: "Aylık ₺1.230 · yılda ₺14.760", yıllıklar aylığa bölünerek eklenir.
 - Her satır: satıcı, son tutar, sıradaki tahmini tarih, "6 ödeme" dayanağı.
 - **Fiyat artışı:** son tutar bir öncekinden %3+ fazlaysa işaret: "₺229 → ₺279 (+%22)";
@@ -48,7 +48,7 @@ Ekran (Özet › Ödemeler › Abonelikler):
   (satıcı bir daha önerilmez).
 
 ## 3. "Alabilir miyim?" (T6.3 — REQ-I3)
-Bütçe sekmesinde ve hızlı eklemede "Hesapla" girişi. Kullanıcı tutar, ödeme şekli
+Özet › Bütçe'de ve hızlı eklemede "Hesapla" girişi. Kullanıcı tutar, ödeme şekli
 (peşin / N taksit, kart seçimi) ve isteğe bağlı kategori girer; **kayıt oluşmaz**.
 
 Sonuç, yan yana iki-üç senaryo (peşin, 3 taksit, 6 taksit):
@@ -73,14 +73,14 @@ defterin.
 - **Elden borç:** "Ayşe'ye ₺1.000 verdim" / "Mehmet'ten ₺500 aldım" (hesaptan çıkar /
   girer, bütçeye girmez).
 - **Kapatma:** "Ödedi" → tam ya da kısmi; seçilen hesaba gelir (bütçeye girmez).
-- Ekran (Özet › Ödemeler › Alacak ve borçlar): kişi başı net bakiye, "Toplam alacağın ₺1.450".
+- Ekran (Ödemeler › Alacak ve borçlar): kişi başı net bakiye, "Toplam alacağın ₺1.450".
 - Hatırlatma: kişi başına isteğe bağlı tarih, yerel bildirim. "Hatırlat" eylemi
   hazır metinle paylaş sayfasını açar ("Selam, yemekten ₺450 kalmıştı 🙂"); mesajı
   kullanıcı gönderir.
 - Dışa aktarma ve yedek (09 §3) kişileri ve payları da kapsar.
 
 ## 5. Ödeme takvimi (T6.5 — REQ-I5)
-Gelecekteki tüm bilinen ödemeler tek görünümde (Özet › Ödemeler; specs/06 §10):
+Gelecekteki tüm bilinen ödemeler tek görünümde (Ödemeler; specs/06 §10):
 - Kaynaklar: tekrarlayan işlemler, kart son ödemeleri (ekstre tutarıyla; dönem
   sürüyorsa "şu ana kadar"), taksitler, abonelik tahminleri (§2, "tahmini" etiketiyle),
   alacak hatırlatmaları (§4), maaş gibi tekrarlayan gelirler.

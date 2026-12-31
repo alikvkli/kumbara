@@ -161,7 +161,9 @@ final class ScreenshotTests: XCTestCase {
             app.buttons["Bitti"].firstMatch.tap()
         }
 
-        tapTab("Bütçe")
+        tapTab("Özet")
+        let budgetLink = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Bütçe")).firstMatch
+        if reveal(budgetLink) { budgetLink.tap() }
         if app.staticTexts["Kategoriler"].firstMatch.waitForExistence(timeout: 5) {
             try shot("10-butce")
             let market = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Market")).firstMatch
@@ -190,15 +192,14 @@ final class ScreenshotTests: XCTestCase {
             }
             app.swipeDown()
             app.swipeDown()
+            app.navigationBars.buttons.firstMatch.tap()
         }
 
-        tapTab("Özet")
         // Ödemeler (specs/06 §10, specs/10 §5): kartlar, krediler, alacak/borç, abonelikler, kira, takvim.
         // Ödemeler'in altındaki ekranlarda `containing` (tüm alt öğeleri tarayan) sorgu ağaç büyükken
         // "Timed out while evaluating UI query" ile düşüyordu; satır etiketine doğrudan `matching`.
-        let payments = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ödemeler")).firstMatch
-        if reveal(payments) {
-            payments.tap()
+        tapTab("Ödemeler")
+        if app.navigationBars["Ödemeler"].waitForExistence(timeout: 5) {
             Thread.sleep(forTimeInterval: 1)
             try shot("20-odemeler")
             let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Kredi kartı")).firstMatch
@@ -267,13 +268,14 @@ final class ScreenshotTests: XCTestCase {
                 }
                 app.navigationBars.buttons.firstMatch.tap()
             }
-            // Ay ızgarası kaynakların altında.
-            app.swipeUp()
-            try shot("20-odeme-takvimi")
-            app.navigationBars.buttons.firstMatch.tap()
-            app.swipeDown()
-            app.swipeDown()
+            // Ay ızgarası kapalı gelir.
+            let calendarRow = app.buttons["Takvim"].firstMatch
+            if reveal(calendarRow) {
+                calendarRow.tap()
+                try shot("20-odeme-takvimi")
+            }
         }
+        tapTab("Özet")
         // Aylık rapor (specs/10 §1)
         let reports = app.buttons["Aylık raporlar"].firstMatch
         if reveal(reports) {

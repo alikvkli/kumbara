@@ -5,15 +5,18 @@ import SwiftData
 import SwiftUI
 
 /// Aylık özet (REQ-B3, B4; T1.6). Rakam kahramandır; kart yok, sistem listesi (specs/06 §2, §10).
-/// Ekran tek soruya cevap verir: bu ay neredeyim ve bu hafta ne ödeyeceğim. Kartlar, krediler,
-/// borçlar ve abonelikler Ödemeler'de (specs/06 §10).
+/// Ekran tek soruya cevap verir: bu ay neredeyim. Kategorinin harcaması ve limiti aynı satırdadır;
+/// yaklaşan ödemeler tek satır, ayrıntısı Ödemeler sekmesinde (specs/06 §10).
 struct SummaryView: View {
     @Query(sort: \LedgerTransaction.date, order: .reverse) private var transactions: [LedgerTransaction]
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
+    @Environment(PriceBoard.self) private var board
+    // Gözlem için: bütçe değişince ekran yeniden hesaplanır.
     @Query private var budgets: [Budget]
+    @State private var budgetDetail: BudgetRoute?
     @AppStorage(SettingsKey.reportSeen) private var reportSeen = ""
 
     /// Özet ana para biriminde; diğer para birimleri ayrıca belirtilir (kur desteği M2).
@@ -59,9 +62,13 @@ struct SummaryView: View {
         .navigationDestination(item: router.binding(\.reportMonth)) { month in
             MonthlyReportView(month: month)
         }
-        // Yaklaşan ödemeler widget'ından (specs/10 §5).
-        .navigationDestination(isPresented: router.binding(\.isPresentingPayments)) {
-            PaymentsView()
+        // Satır, "Günde" rakamı, widget ve bildirim aynı yoldan açar; ikinci bir NavigationLink eklenmez
+        // (AppRouter.binding'deki gezinti döngüsü).
+        .navigationDestination(isPresented: router.binding(\.isPresentingBudget)) {
+            BudgetView()
+        }
+        .navigationDestination(item: $budgetDetail) { route in
+            BudgetDetailView(budgetID: route.id, month: month)
         }
     }
 
@@ -80,9 +87,9 @@ struct SummaryView: View {
         let summary = MonthlySummary(entries: entries, month: month, currency: currency, calendar: calendar)
         let previous = MonthlySummary(entries: entries, month: month.previous, currency: currency, calendar: calendar)
         // Genel bütçe varsa günlük hak bütçenin kalanından, yoksa ayın netinden (REQ-B4).
-        let overall = budgets.contains(where: \.isOverall)
-            ? (try? BudgetStore(context: context).statuses(for: month, calendar: calendar))?.first { $0.categoryID == nil }
-            : nil
+        let statuses = budgets.isEmpty ? [] : ((try? BudgetStore(context: context)
+            .statuses(for: month, calendar: calendar, rate: board.rateToTRY)) ?? [])
+        let overall = statuses.first { $0.categoryID == nil }
         let allowance = DailyAllowance(remaining: overall?.remaining ?? summary.net, month: month, today: .now, calendar: calendar)
         let categories = categoriesByID
 
@@ -100,7 +107,7 @@ struct SummaryView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     MonthMenu(month: month, selection: router.binding(\.selectedMonth))
                     MonthHeader(summary: summary, change: summary.expenseChange(from: previous),
-                                allowance: allowance, hasBudget: overall != nil) { router.show(.budget) }
+                                allowance: allowance, hasBudget: overall != nil) { router.isPresentingBudget = true }
                 }
                 .padding(.vertical, 4)
                 .listRowBackground(Color.clear)
@@ -114,13 +121,18 @@ struct SummaryView: View {
 
             // Yalnız içinde bulunulan ay: geçmiş bir aya bakarken "bu hafta" anlamsız.
             if month == LedgerMonth(containing: .now, calendar: calendar) {
-                UpcomingPaymentsSection()
+                Section { UpcomingPaymentsRow() }
             }
 
-            if !summary.expenseByCategory.isEmpty {
-                Section("Harcama dağılımı") {
-                    CategoryBreakdown(items: summary.expenseByCategory, categories: categories, currency: currency)
+            Section {
+                if !summary.expenseByCategory.isEmpty {
+                    CategoryBreakdown(items: summary.expenseByCategory, categories: categories, currency: currency,
+                                      statuses: statuses) { budgetDetail = BudgetRoute(id: $0) }
                 }
+                Button { router.isPresentingBudget = true } label: { BudgetLinkRow(statuses: statuses) }
+                    .buttonStyle(.plain)
+            } header: {
+                Text("Harcama ve bütçe")
             }
 
             Section {
@@ -139,6 +151,43 @@ struct SummaryView: View {
                 }
             }
         }
+    }
+}
+
+/// Özet'ten açılan bütçe ayrıntısı.
+private struct BudgetRoute: Identifiable, Hashable {
+    let id: UUID
+}
+
+/// "Bütçe" bağlantısı. Alt kategori limitleri ve bu ay harcama olmayan bütçeler dağılımda satır
+/// açmadığından, aşılan limit sayısı burada hep görünür.
+private struct BudgetLinkRow: View {
+    let statuses: [BudgetStatus]
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        let over = statuses.filter { $0.level == .over }.count
+        HStack {
+            Label("Bütçe", systemImage: "gauge.with.needle")
+            Spacer()
+            Group {
+                if statuses.isEmpty {
+                    Text("limit belirle").foregroundStyle(.secondary)
+                } else if over > 0 {
+                    Text("\(over) limit aşıldı").foregroundStyle(.red)
+                } else if let overall = statuses.first(where: { $0.categoryID == nil }) {
+                    Text("\(overall.remaining.formatted(locale: locale, fractionDigits: 0)) kaldı").foregroundStyle(.secondary)
+                } else {
+                    Text("limitler aşılmadı").foregroundStyle(.secondary)
+                }
+            }
+            .monospacedDigit()
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -290,11 +339,14 @@ struct MonthMenu: View {
 }
 
 /// Harcama dağılımı: tek yığın çubuk (kategori renkleri yalnız burada ve rozette, specs/06 §3) ve en büyük
-/// kalemler. Beşten fazla kategori varsa ilk dördü ve "Diğer" satırı; satır başına ayrı çubuk yok.
+/// kalemler. Beşten fazla kategori varsa ilk dördü, limiti olanlar ve "Diğer" satırı. Satırda çubuk yalnız
+/// limiti olan kategoride: limitin ne kadarının harcandığı; dokununca bütçe ayrıntısı.
 private struct CategoryBreakdown: View {
     let items: [MonthlySummary.CategoryTotal]
     let categories: [UUID: LedgerCategory]
     let currency: CurrencyCode
+    let statuses: [BudgetStatus]
+    let open: (UUID) -> Void
 
     private struct Segment: Identifiable {
         let id: String
@@ -302,8 +354,22 @@ private struct CategoryBreakdown: View {
         let color: Color
     }
 
-    private var shown: [MonthlySummary.CategoryTotal] { items.count > 5 ? Array(items.prefix(4)) : items }
-    private var rest: [MonthlySummary.CategoryTotal] { items.count > 5 ? Array(items.dropFirst(4)) : [] }
+    private func budgetStatus(_ item: MonthlySummary.CategoryTotal) -> BudgetStatus? {
+        guard let id = item.categoryID else { return nil }
+        return statuses.first { $0.categoryID == id }
+    }
+
+    private var split: (shown: [MonthlySummary.CategoryTotal], rest: [MonthlySummary.CategoryTotal]) {
+        guard items.count > 5 else { return (items, []) }
+        var shown: [MonthlySummary.CategoryTotal] = []
+        var rest: [MonthlySummary.CategoryTotal] = []
+        for (index, item) in items.enumerated() {
+            if index < 4 || budgetStatus(item) != nil { shown.append(item) } else { rest.append(item) }
+        }
+        return (shown, rest)
+    }
+    private var shown: [MonthlySummary.CategoryTotal] { split.shown }
+    private var rest: [MonthlySummary.CategoryTotal] { split.rest }
 
     private func color(_ item: MonthlySummary.CategoryTotal) -> Color {
         item.categoryID.flatMap { categories[$0] }?.color.color ?? .secondary
@@ -336,10 +402,25 @@ private struct CategoryBreakdown: View {
 
         ForEach(shown, id: \.categoryID) { item in
             let category = item.categoryID.flatMap { categories[$0] }
-            ShareRow(total: item.total, share: item.share) {
+            let row = ShareRow(total: item.total, share: item.share) {
                 CategoryBadge(systemImage: category?.resolvedSymbol ?? "circle.dashed", color: color(item))
             } title: {
                 if let category { Text(verbatim: category.name) } else { Text("Kategorisiz") }
+            }
+            if let status = budgetStatus(item) {
+                Button { open(status.id) } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        row
+                        PaceBar(status: status, height: 6)
+                        LimitText(status: status)
+                    }
+                    .contentShape(Rectangle())
+                    .accessibilityElement(children: .combine)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Bütçe ayrıntısını aç"))
+            } else {
+                row
             }
         }
         if !rest.isEmpty {
@@ -351,6 +432,26 @@ private struct CategoryBreakdown: View {
                 Text("Diğer \(rest.count) kategori")
             }
         }
+    }
+}
+
+/// "₺477 kaldı · limit ₺4.500" ya da "₺250 aşıldı · limit ₺4.000".
+private struct LimitText: View {
+    let status: BudgetStatus
+    @Environment(\.locale) private var locale
+
+    private func money(_ value: Money) -> String { value.formatted(locale: locale, fractionDigits: 0) }
+
+    var body: some View {
+        Group {
+            if status.level == .over {
+                Text("\(money(status.spent - status.limit)) aşıldı · limit \(money(status.limit))").foregroundStyle(.red)
+            } else {
+                Text("\(money(status.remaining)) kaldı · limit \(money(status.limit))").foregroundStyle(.secondary)
+            }
+        }
+        .font(.footnote)
+        .monospacedDigit()
     }
 }
 

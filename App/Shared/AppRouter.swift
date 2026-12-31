@@ -5,7 +5,7 @@ import Observation
 
 /// Uygulama bölümleri. iOS'ta sekme, macOS'ta kenar çubuğu öğesi (specs/06 §6.1, §7).
 enum AppSection: String, CaseIterable, Identifiable, Hashable {
-    case summary, ledger, portfolio, budget
+    case summary, ledger, payments, portfolio
 
     var id: Self { self }
 
@@ -13,8 +13,8 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .summary: "house"
         case .ledger: "arrow.up.arrow.down"
+        case .payments: "calendar"
         case .portfolio: "chart.line.uptrend.xyaxis"
-        case .budget: "gauge.with.needle"
         }
     }
 }
@@ -31,8 +31,7 @@ final class AppRouter {
     }
 
     var destination: Destination = .section(.summary)
-    /// Özet ve Bütçe'de bakılan ay; sekmeler arasında ortak (nil = içinde bulunulan ay).
-    /// Özet'te Ekim'e bakıp Bütçe'ye geçen Ekim'i görür.
+    /// Özet'te ve Özet › Bütçe'de bakılan ay (nil = içinde bulunulan ay).
     var selectedMonth: LedgerMonth?
     var isPresentingQuickAdd = false
     var isPresentingTradeEditor = false
@@ -44,8 +43,8 @@ final class AppRouter {
     var savingsSplit: SavingsSplitRequest?
     /// Özet'te açılacak aylık rapor (rapor bildirimi, specs/10 §1).
     var reportMonth: LedgerMonth?
-    /// Özet'te Ödemeler'i aç (yaklaşan ödemeler widget'ı).
-    var isPresentingPayments = false
+    /// Özet › Bütçe (bütçe widget'ı ve bildirimi, "Günde" rakamı).
+    var isPresentingBudget = false
     /// Birikim planı hatırlatmasına dokunuldu: bu planın alım formu açılır.
     var planToBuy: UUID?
 
@@ -55,7 +54,7 @@ final class AppRouter {
     ///
     /// @Observable, aynı değerin yazılmasını da değişiklik sayar. SwiftUI gezinti sırasında
     /// navigationDestination(isPresented:/item:) bağlamasına aynı değeri tekrar yazınca okuyan görünüm
-    /// yeniden çiziliyor, hedef yeniden kuruluyor ve yine yazılıyordu: Özet › Ödemeler'de uygulama
+    /// yeniden çiziliyor, hedef yeniden kuruluyor ve yine yazılıyordu: Özet'ten açılan sayfada uygulama
     /// hiç boşa çıkmıyordu (PaymentsUITests).
     func binding<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<AppRouter, Value>) -> Binding<Value> {
         Binding(get: { self[keyPath: keyPath] },
